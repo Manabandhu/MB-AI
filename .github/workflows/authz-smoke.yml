@@ -1,0 +1,62 @@
+name: CI · Authorization Smoke
+
+on:
+  pull_request:
+    paths:
+      - backend/**
+      - scripts/local-dev/**
+      - .nvmrc
+      - .github/workflows/authz-smoke.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: authz-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Verify authorization against PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgis/postgis:17-3.7
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Run authorization smoke checks
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          LOCAL_DB: manabandhu_authz_ci
+        run: |
+          trap 'bash scripts/local-dev/stop.sh backend jwks' EXIT
+          bash scripts/local-dev/start.sh
+          node scripts/local-dev/authz-smoke.mjs
+      - name: Upload synthetic service logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: authorization-smoke-logs
+          path: .local-dev/*.log
+          include-hidden-files: true
+          retention-days: 7
