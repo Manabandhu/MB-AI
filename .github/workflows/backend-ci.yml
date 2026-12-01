@@ -7,7 +7,7 @@ on:
       - packages/api-contracts/**
       - .github/workflows/backend-ci.yml
   push:
-    branches: [main]
+    branches: [main, codex-sdlc]
     paths:
       - backend/**
       - packages/api-contracts/**

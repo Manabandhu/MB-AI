@@ -3,7 +3,7 @@ name: CI · Governance
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex-sdlc]
 
 permissions:
   contents: read

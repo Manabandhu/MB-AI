@@ -27,3 +27,4 @@ description: Maintain ManaBandhu build, CI/CD, environments, releases, migration
 - Migration V37 upserts the storage buckets (avatars, rooms, rides, posts, community and marketplace are public images up to 5 MB; documents is private, up to 10 MB). Uploads need `SUPABASE_PROJECT_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the backend.
 - Quality workflow (2026-10-30) also runs `scripts/verify-screen-catalog.mjs` (was only in `pnpm verify`) and the new `scripts/verify-module-boundaries.mjs`.
 - Authorization Smoke runs the existing local authorization suite on PRs that change the backend or local stack. It provisions a disposable PostgreSQL 17 and PostGIS service and uses only the synthetic local authentication setup.
+- The `codex-sdlc` integration branch runs backend, frontend, contracts, governance, workflow validation, and authorization smoke checks after applicable pushes. Deployment triggers are managed independently.
