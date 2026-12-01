@@ -69,7 +69,8 @@ The first-batch inbox route `/notifications` uses `frontend/src/modules/notifica
     - Has a real `ErrorState` with retry, pull-to-refresh and "Mark all as read".
     - Rows mark read optimistically via `POST /{id}/read`, with a check button plus `ReanimatedSwipeable` on phones.
     - `notificationKeys` (inbox, unread, detail, settings) are invalidated after every read change.
-  - Detail: marks the notification read on open, and "Open" follows its route.
+  - Detail: marks the notification read on open, and "Open" follows its route. Temporary load failures offer an
+    in-place retry; missing or inaccessible notifications show a generic unavailable state and a route back to the inbox.
   - Only in-app paths are followed (`pushRoutes.routeForPushData`, tested).
   - The unread dot (`UnreadNotificationDot`) polls `/unread-count` every 60 s, only when signed in.
   - Settings:
