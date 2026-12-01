@@ -46,7 +46,7 @@ jobs:
       - name: Run authorization smoke checks
         env:
           PGHOST: 127.0.0.1
-          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
           LOCAL_DB: manabandhu_authz_ci
         run: |
           trap 'bash scripts/local-dev/stop.sh backend jwks' EXIT
