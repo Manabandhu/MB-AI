@@ -1,4 +1,4 @@
-import { formatDate } from '@manabandhu/core';
+import { ApiError, AuthError, formatDate } from '@manabandhu/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -48,7 +48,7 @@ export function NotificationDetailScreen() {
     mutate(notification.id);
   }, [notification, mutate]);
 
-  if (detail.isLoading) {
+  if (detail.isFetching && !notification) {
     return (
       <Screen>
         <BackButton fallback="/notifications" />
@@ -58,14 +58,35 @@ export function NotificationDetailScreen() {
   }
 
   if (detail.isError || !notification) {
+    const error = detail.error;
+    const canRetry =
+      Boolean(id) &&
+      error != null &&
+      !(error instanceof AuthError) &&
+      (!(error instanceof ApiError) ||
+        error.status === 408 ||
+        error.status === 429 ||
+        error.status >= 500);
+
     return (
       <Screen>
         <BackButton fallback="/notifications" />
         <ErrorState
-          title="Notification not available"
-          body="It may have been removed, or it belongs to another account."
-          retryLabel="Back to inbox"
-          onRetry={() => router.replace('/notifications' as Href)}
+          title={canRetry ? 'Unable to load notification' : 'Notification not available'}
+          body={
+            canRetry
+              ? 'Check your connection and try again.'
+              : 'It may have been removed, or it belongs to another account.'
+          }
+          retryLabel={canRetry ? 'Retry' : 'Back to inbox'}
+          onRetry={() => {
+            if (canRetry) {
+              void detail.refetch();
+            } else {
+              router.replace('/notifications' as Href);
+            }
+          }}
+          actionIcon={canRetry ? 'refresh' : null}
         />
       </Screen>
     );
