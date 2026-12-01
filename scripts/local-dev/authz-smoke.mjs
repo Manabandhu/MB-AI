@@ -685,8 +685,13 @@ console.log('== rides production rules');
 
 {
   const response = await call('A', 'POST', '/graphql', { query: '{ communities { ownerId } }' });
-  expect('GraphQL communities hide owner ids', response.status === 200 &&
-    !response.body?.errors && response.body?.data?.communities?.every((community) => community.ownerId === null), true);
+  expect(
+    'GraphQL communities hide owner ids',
+    response.status === 200 &&
+      !response.body?.errors &&
+      response.body?.data?.communities?.every((community) => community.ownerId === null),
+    true,
+  );
 }
 
 console.log('== expenses');
@@ -695,19 +700,41 @@ const group = await status('owner creates a group', 201, 'A', 'POST', '/api/v1/e
   groupType: 'APARTMENT',
 });
 {
-  const raceGroup = await status('create group for membership race', 201, 'A', 'POST', '/api/v1/expenses/groups', {
-    name: 'Concurrent expense',
-  });
-  await status('add race member', 200, 'A', 'POST', `/api/v1/expenses/groups/${raceGroup?.id}/members`, { userId: B });
+  const raceGroup = await status(
+    'create group for membership race',
+    201,
+    'A',
+    'POST',
+    '/api/v1/expenses/groups',
+    {
+      name: 'Concurrent expense',
+    },
+  );
+  await status(
+    'add race member',
+    200,
+    'A',
+    'POST',
+    `/api/v1/expenses/groups/${raceGroup?.id}/members`,
+    { userId: B },
+  );
   const [expense, leaving] = await Promise.all([
-    call('A', 'POST', `/api/v1/expenses/groups/${raceGroup?.id}/expenses`, { amount: 10, title: 'Race' }),
+    call('A', 'POST', `/api/v1/expenses/groups/${raceGroup?.id}/expenses`, {
+      amount: 10,
+      title: 'Race',
+    }),
     call('B', 'DELETE', `/api/v1/expenses/groups/${raceGroup?.id}/members/${B}`),
   ]);
   expect('concurrent expense succeeds', expense.status, 201);
   const balances = await call('A', 'GET', `/api/v1/expenses/groups/${raceGroup?.id}/balances`);
-  expect('member cannot leave with a concurrent debt',
-    leaving.status === 409 || (leaving.status === 204 && balances.status === 200 &&
-      !balances.body.some((balance) => balance.fromUserId === B || balance.toUserId === B)), true);
+  expect(
+    'member cannot leave with a concurrent debt',
+    leaving.status === 409 ||
+      (leaving.status === 204 &&
+        balances.status === 200 &&
+        !balances.body.some((balance) => balance.fromUserId === B || balance.toUserId === B)),
+    true,
+  );
 }
 await status(
   'stranger cannot read the group',
@@ -1789,12 +1816,29 @@ console.log('== rooms production rules');
     roomType: 'Private Room',
   });
   const moveIn = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-  const first = await call('B', 'POST', `/api/v1/rooms/${id}/inquire`, {
-    moveInDate: moveIn,
-    stayDurationMonths: null,
-    introMessage: 'Hello from smoke',
-  });
-  expect('guest inquires about an active room', first.status, 200);
+  const inquiryPath = `/api/v1/rooms/${id}/inquire`;
+  const [first, simultaneous] = await Promise.all([
+    call('B', 'POST', inquiryPath, {
+      moveInDate: moveIn,
+      stayDurationMonths: null,
+      introMessage: 'Hello from smoke',
+    }),
+    call('B', 'POST', inquiryPath, {
+      moveInDate: moveIn,
+      introMessage: 'Sending another introduction',
+    }),
+  ]);
+  expect('both concurrent inquiries succeed', [first.status, simultaneous.status], [200, 200]);
+  expect(
+    'concurrent first inquiries return one inquiry and chat',
+    Boolean(
+      first.body?.inquiryId &&
+        first.body?.conversationId &&
+        first.body.inquiryId === simultaneous.body?.inquiryId &&
+        first.body.conversationId === simultaneous.body?.conversationId,
+    ),
+    true,
+  );
   const again = await call('B', 'POST', `/api/v1/rooms/${id}/inquire`, {
     moveInDate: moveIn,
     introMessage: 'Following up',
@@ -1836,16 +1880,23 @@ console.log('== rooms production rules');
     'GET',
     '/api/v1/rooms/admin/reports?status=bogus',
   );
-  const booking = await call('B', 'POST', `/api/v1/rooms/listings/${id}/bookings`, {
-    message: 'Hi',
-  });
-  expect('guest requests a booking', booking.status, 201);
+  const bookingPath = `/api/v1/rooms/listings/${id}/bookings`;
+  const bookings = await Promise.all([
+    call('B', 'POST', bookingPath, { message: 'Hi' }),
+    call('B', 'POST', bookingPath, { message: 'Also interested' }),
+  ]);
+  expect(
+    'concurrent booking attempts succeed once and conflict once',
+    bookings.map(({ status }) => status).sort((a, b) => a - b),
+    [201, 409],
+  );
+  const booking = bookings.find(({ status }) => status === 201);
   await status(
     'missing booking status is a 400',
     400,
     'A',
     'PATCH',
-    `/api/v1/rooms/bookings/${booking.body?.id}/status`,
+    `/api/v1/rooms/bookings/${booking?.body?.id}/status`,
     {},
   );
   await status(
@@ -1853,7 +1904,7 @@ console.log('== rooms production rules');
     200,
     'B',
     'PATCH',
-    `/api/v1/rooms/bookings/${booking.body?.id}/status`,
+    `/api/v1/rooms/bookings/${booking?.body?.id}/status`,
     {
       status: 'cancelled',
     },
@@ -1863,7 +1914,7 @@ console.log('== rooms production rules');
     409,
     'A',
     'PATCH',
-    `/api/v1/rooms/bookings/${booking.body?.id}/status`,
+    `/api/v1/rooms/bookings/${booking?.body?.id}/status`,
     {
       status: 'accepted',
     },

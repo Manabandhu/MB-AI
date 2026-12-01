@@ -58,7 +58,9 @@ public class RoomBookingService {
 
     @Transactional
     public RoomBooking create(UUID listingId, UUID requesterId, CreateRoomBookingInput input) {
-        var listing = requireListing(listingId);
+        // Serialize requests for the same listing until the pending booking commits.
+        var listing = listingRepository.findByIdForUpdate(listingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room listing not found"));
         if (listing.getOwnerId().equals(requesterId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot send an inquiry to your own listing");
         }

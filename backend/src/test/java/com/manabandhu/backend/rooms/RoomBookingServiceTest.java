@@ -34,7 +34,7 @@ class RoomBookingServiceTest {
         var input = new CreateRoomBookingInput("I'm interested in this room.");
         var listing = new RoomListing(ownerId, "Room", null, BigDecimal.valueOf(800),
                 "private", "active", "Irving", null, null, null);
-        when(listingRepository.findById(listingId)).thenReturn(Optional.of(listing));
+        when(listingRepository.findByIdForUpdate(listingId)).thenReturn(Optional.of(listing));
         when(bookingRepository.existsByListingIdAndRequesterIdAndStatus(listingId, requesterId, "pending"))
                 .thenReturn(false);
         when(bookingRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

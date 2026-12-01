@@ -35,7 +35,7 @@ class RoomBookingAuthorizationTest {
         var listingId = UUID.randomUUID();
         var listing = new RoomListing(ownerId, "Room", null, BigDecimal.valueOf(800),
                 "private", "active", "Irving", null, null, null);
-        when(listingRepository.findById(listingId)).thenReturn(Optional.of(listing));
+        when(listingRepository.findByIdForUpdate(listingId)).thenReturn(Optional.of(listing));
         assertThatThrownBy(() -> bookingService.create(listingId, ownerId, new CreateRoomBookingInput("Hi")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
@@ -48,7 +48,7 @@ class RoomBookingAuthorizationTest {
         var listingId = UUID.randomUUID();
         var listing = new RoomListing(ownerId, "Room", null, BigDecimal.valueOf(800),
                 "private", "active", "Irving", null, null, null);
-        when(listingRepository.findById(listingId)).thenReturn(Optional.of(listing));
+        when(listingRepository.findByIdForUpdate(listingId)).thenReturn(Optional.of(listing));
         when(bookingRepository.existsByListingIdAndRequesterIdAndStatus(listingId, requesterId, "pending"))
                 .thenReturn(true);
         assertThatThrownBy(() -> bookingService.create(listingId, requesterId, new CreateRoomBookingInput("Hi")))

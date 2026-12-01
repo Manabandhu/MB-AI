@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -57,10 +58,9 @@ public class RoomListingService {
         return amenityCatalogRepository.findByIsActiveTrueOrderBySortOrderAsc();
     }
 
-    @Transactional(readOnly = true)
-    public Optional<RoomListing> findPublishedById(UUID id) {
-        return repository.findById(id)
-                .filter(l -> "active".equals(l.getStatus()) || "paused".equals(l.getStatus()));
+    @Transactional(propagation = Propagation.MANDATORY)
+    Optional<RoomListing> findPublishedByIdForUpdate(UUID id) {
+        return repository.findByIdForUpdate(id).filter(RoomListingService::isPublic);
     }
 
     @Transactional(readOnly = true)

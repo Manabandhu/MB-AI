@@ -59,7 +59,7 @@ Authenticated owner:
 Images, availability, bookings, favorites:
 - `GET/POST /api/v1/rooms/listings/{listingId}/images` · `DELETE /api/v1/rooms/images/{imageId}` (GET: public for active/paused listings, any status for the owner/admin; POST: max 20 photos, `rooms` bucket uploads only)
 - `GET/POST /api/v1/rooms/listings/{listingId}/availability` · `DELETE /api/v1/rooms/availability/{availabilityId}` (same visibility as images; `availableTo >= availableFrom`)
-- `POST /api/v1/rooms/listings/{listingId}/bookings` - booking request (no self-booking, active listings only, no duplicate pending); GraphQL `bookRoom` calls the same `RoomBookingService.create`
+- `POST /api/v1/rooms/listings/{listingId}/bookings` - booking request (no self-booking, active listings only, no duplicate pending; checks run under a listing lock); GraphQL `bookRoom` calls the same `RoomBookingService.create`
 - `GET /api/v1/rooms/listings/{listingId}/bookings` - owner views listing booking requests (newest 200)
 - `PATCH /api/v1/rooms/bookings/{bookingId}/status` - owner accepts/rejects, requester cancels; pending→accepted|rejected|cancelled, accepted→cancelled, rejected/cancelled are final (409); missing or unknown status is 400; the row is locked
 - `GET /api/v1/rooms/my-bookings` - requester's inquiries
@@ -99,7 +99,7 @@ Listing statuses: `draft`, `active`, `paused`, `archived`, `rented`, `rejected` 
 
 - Contacting a host via `/rooms/[roomId]/inquiry` triggers `POST /api/v1/rooms/{roomId}/inquire`.
 - Backend automatically creates a chat conversation with `type = ROOM_INQUIRY`, adds the host and sender as participants, and posts an introductory message containing a structured summary of the move-in date, stay duration, dietary preferences, and custom questions.
-- Endpoint returns `{ inquiryId, conversationId }`.
+- Endpoint returns `{ inquiryId, conversationId }`. The listing lock serializes chat lookup and creation so simultaneous first inquiries reuse one chat and send only one new-chat notification.
 - Frontend transitions seamlessly in 1 click directly to `/chat/[conversationId]`.
 
 ## Authorization and Privacy Rules

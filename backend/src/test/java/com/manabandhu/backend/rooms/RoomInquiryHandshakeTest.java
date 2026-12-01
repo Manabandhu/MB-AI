@@ -58,7 +58,7 @@ class RoomInquiryHandshakeTest {
         var actor = new Actor(senderId, false, false);
 
         var listing = new RoomListing(hostId, "Sunny Room", "Desc", BigDecimal.valueOf(800), "PRIVATE", "active", "Austin", null, null, null);
-        when(listingService.findPublishedById(roomId)).thenReturn(Optional.of(listing));
+        when(listingService.findPublishedByIdForUpdate(roomId)).thenReturn(Optional.of(listing));
 
         var conversation = mock(Conversation.class);
         var convId = UUID.randomUUID();
