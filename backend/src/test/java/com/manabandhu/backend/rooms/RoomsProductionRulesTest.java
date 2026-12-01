@@ -46,10 +46,14 @@ class RoomsProductionRulesTest {
             mock(RoomPreferenceRepository.class), audit);
 
     private RoomListing listing(String status) {
-        var listing = new RoomListing(ownerId, "Room", null, BigDecimal.valueOf(800),
-                "Private Room", status, "Irving", "1 Main St", null, null);
+        var listing = roomListing(status);
         when(listingRepository.findById(listingId)).thenReturn(Optional.of(listing));
         return listing;
+    }
+
+    private RoomListing roomListing(String status) {
+        return new RoomListing(ownerId, "Room", null, BigDecimal.valueOf(800),
+                "Private Room", status, "Irving", "1 Main St", null, null);
     }
 
     private static HttpStatus status(Throwable error) {
@@ -223,7 +227,7 @@ class RoomsProductionRulesTest {
 
     @Test
     void pausedListingsDoNotTakeInquiries() {
-        listing("paused");
+        when(listingRepository.findByIdForUpdate(listingId)).thenReturn(Optional.of(roomListing("paused")));
         assertThatThrownBy(() -> inquiryService.inquire(guest, listingId, inquiryInput()))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.CONFLICT));
         verify(conversationService, never()).create(any(), any(), any());
@@ -231,7 +235,7 @@ class RoomsProductionRulesTest {
 
     @Test
     void repeatInquiryReusesTheExistingChatWithoutANewNotification() {
-        listing("active");
+        when(listingRepository.findByIdForUpdate(listingId)).thenReturn(Optional.of(roomListing("active")));
         var conversationId = UUID.randomUUID();
         var previous = new RoomInquiry(listingId, guestId, ownerId, conversationId, LocalDate.now(), 6, null, "Hi");
         when(inquiryRepository.findFirstByRoomIdAndSenderIdOrderByCreatedAtDesc(listingId, guestId))
@@ -270,7 +274,7 @@ class RoomsProductionRulesTest {
 
     @Test
     void moveInIsCheckedAgainstTheGuestsLocalDayNotTheServers() {
-        listing("active");
+        when(listingRepository.findByIdForUpdate(listingId)).thenReturn(Optional.of(roomListing("active")));
         // "Today" for a guest in the Americas can be yesterday in UTC; that must still be accepted.
         var yesterdayUtc = LocalDate.now(java.time.ZoneOffset.UTC).minusDays(1);
         var conversation = mock(Conversation.class);

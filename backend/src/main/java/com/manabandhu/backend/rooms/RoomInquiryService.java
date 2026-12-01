@@ -38,7 +38,8 @@ public class RoomInquiryService {
     @Transactional
     public RoomInquiryResponse inquire(Actor actor, UUID roomId, RoomInquiryInput input) {
         var senderId = actor.id();
-        var listing = listingService.findPublishedById(roomId)
+        // Hold the listing lock through chat lookup and creation to serialize first inquiries.
+        var listing = listingService.findPublishedByIdForUpdate(roomId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room listing not found"));
         var hostId = listing.getOwnerId();
 
