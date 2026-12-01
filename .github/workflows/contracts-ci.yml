@@ -8,7 +8,7 @@ on:
       - scripts/verify-contracts.mjs
       - .github/workflows/contracts-ci.yml
   push:
-    branches: [main]
+    branches: [main, codex-sdlc]
     paths:
       - packages/api-contracts/**
       - backend/src/main/resources/graphql/**

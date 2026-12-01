@@ -12,7 +12,7 @@ on:
       - biome.json
       - .github/workflows/frontend-ci.yml
   push:
-    branches: [main]
+    branches: [main, codex-sdlc]
     paths:
       - frontend/**
       - packages/design-system/**
