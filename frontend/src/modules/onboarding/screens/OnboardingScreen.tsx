@@ -80,6 +80,7 @@ export function OnboardingScreen({ kind }: { kind: OnboardingStepKey }) {
             <Pressable
               accessibilityLabel="Go back"
               accessibilityRole="button"
+              disabled={isChangingAvatar}
               hitSlop={8}
               onPress={handleBack}
               style={styles.backButton}

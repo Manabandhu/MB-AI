@@ -317,9 +317,15 @@ export const useAuthStore = create<AuthState & AuthActions>()((set, _get) => ({
   },
 
   updateProfile: async (fields) => {
+    const userId = _get().user?.id;
+    if (!userId) throw new Error('Sign in to update your profile.');
+
     const { data, error } = await supabase.auth.updateUser({ data: fields });
     if (error) throw error;
-    if (data.user) set({ user: data.user });
+    if (data.user?.id !== userId || _get().user?.id !== userId) {
+      throw new Error('The signed-in account changed before the profile update was confirmed.');
+    }
+    set({ user: data.user });
   },
 
   updateNickname: async (nickname) => {

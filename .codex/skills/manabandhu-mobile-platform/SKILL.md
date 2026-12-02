@@ -148,7 +148,7 @@ description: Maintain ManaBandhu's Expo and React Native client across iOS, Andr
 - Events Home uses its own upcoming-events query key, separate from unfiltered event consumers.
 - The app Home events widget persists the upcoming list under its own query key, so the old unfiltered widget results cannot populate it.
 - Events Home offers category loading and retry feedback next to its filters while leaving event results usable.
-- Onboarding prevents duplicate photo selection and advancement until an uploaded photo finishes attaching to the account. The preview remains on the confirmed account photo during that operation.
+- Onboarding prevents duplicate photo selection and in-app navigation during photo attachment for the signed-in account. The preview remains on the confirmed account photo. The auth store ignores a late profile response for a different account.
 - Sharing: `lib/share.ts` (`linkTo`, `shareLink`) uses the native share sheet, the Web Share API, or the clipboard; set `EXPO_PUBLIC_WEB_URL` so links use the public domain. Home ends with an `InviteCard`.
 - `pnpm verify` now also runs `verify:design` (design-system ratchet). `frontend/AGENTS.md` points at the Expo SDK 57 docs.
 - `frontend/.env.example` documents `EXPO_PUBLIC_WEB_URL` (public origin for shared links) and `APP_LINK_DOMAIN` (universal/App Links domain for `app.config.js`); both are optional and empty by default.

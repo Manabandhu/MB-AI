@@ -1,4 +1,4 @@
-import { type Href, router } from 'expo-router';
+import { type Href, router, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthStore } from '@/lib/authStore';
 import { requestPermissionAndRegister, updateNotificationSettings } from '@/modules/notifications';
@@ -26,6 +26,7 @@ function confirmedAvatarUrl(state: ReturnType<typeof useAuthStore.getState>) {
 export function useOnboardingFlow(kind: OnboardingStepKey) {
   const normalizedKey = normalizeStepKey(kind);
   const meta = STEP_METAS[normalizedKey] || STEP_METAS.goals;
+  const navigation = useNavigation();
 
   const {
     data: config,
@@ -50,27 +51,52 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
   const avatarUrl = useAuthStore(confirmedAvatarUrl);
   const avatarUpload = useImageUpload('avatars');
   const [isChangingAvatar, setIsChangingAvatar] = useState(false);
-  const changingAvatar = useRef(false);
+  const changingAvatar = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (meta.key !== 'profile-photo') return;
+    return navigation.addListener('beforeRemove', (event) => {
+      if (changingAvatar.current && useAuthStore.getState().user?.id === changingAvatar.current) {
+        event.preventDefault();
+      }
+    });
+  }, [meta.key, navigation]);
+
+  useEffect(() => {
+    if (meta.key === 'profile-photo') navigation.setOptions({ gestureEnabled: !isChangingAvatar });
+  }, [isChangingAvatar, meta.key, navigation]);
 
   const chooseAvatar = async () => {
     if (changingAvatar.current || saveStepMutation.isPending) return;
     const account = useAuthStore.getState();
     const userId = account.user?.id;
+    if (!userId) {
+      setSaveError('Sign in to add a profile photo.');
+      return;
+    }
     const previous = confirmedAvatarUrl(account);
-    changingAvatar.current = true;
+    changingAvatar.current = userId;
     setIsChangingAvatar(true);
     setSaveError(null);
     try {
       const url = await avatarUpload.pickAndUpload();
       if (!url || useAuthStore.getState().user?.id !== userId) return;
       await useAuthStore.getState().updateProfile({ avatar_url: url });
-      if (previous && previous !== url && useAuthStore.getState().user?.id === userId) {
+      const confirmed = useAuthStore.getState();
+      if (
+        confirmed.user?.id === userId &&
+        confirmedAvatarUrl(confirmed) === url &&
+        previous &&
+        previous !== url
+      ) {
         void deleteUpload('avatars', previous).catch(() => undefined);
       }
     } catch {
-      setSaveError('Your photo uploaded but could not be saved to your profile. Try again.');
+      if (useAuthStore.getState().user?.id === userId) {
+        setSaveError('Your photo uploaded but could not be saved to your profile. Try again.');
+      }
     } finally {
-      changingAvatar.current = false;
+      changingAvatar.current = null;
       setIsChangingAvatar(false);
     }
   };
@@ -189,6 +215,7 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
   };
 
   const handleBack = () => {
+    if (changingAvatar.current) return;
     if (router.canGoBack()) {
       router.back();
     } else {
