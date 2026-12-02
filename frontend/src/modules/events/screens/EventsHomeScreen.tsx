@@ -58,11 +58,12 @@ export default function EventsHomeScreen() {
     queryFn: listUpcomingEvents,
     staleTime: 1000 * 60 * 2,
   });
-  const { data: categories = [] } = useQuery({
+  const categoriesQuery = useQuery({
     queryKey: ['events', 'categories'],
     queryFn: listEventCategories,
     staleTime: 1000 * 60 * 10,
   });
+  const categories = categoriesQuery.data ?? [];
   const categoryName = useMemo(() => {
     const map = new Map(categories.map((c) => [c.id, c.name]));
     return (id?: string) => (id ? map.get(id) : undefined);
@@ -160,6 +161,25 @@ export default function EventsHomeScreen() {
           />
         ))}
       </FilterChipRow>
+
+      {categoriesQuery.isError ? (
+        <XStack alignItems="center" flexWrap="wrap" gap="$x2">
+          <AppText aria-live="polite" tone="muted" variant="caption">
+            Could not load event categories.
+          </AppText>
+          <AppButton
+            label="Retry categories"
+            loading={categoriesQuery.isFetching}
+            onPress={() => categoriesQuery.refetch({ cancelRefetch: false })}
+            size="sm"
+            variant="secondary"
+          />
+        </XStack>
+      ) : categoriesQuery.isLoading ? (
+        <AppText aria-live="polite" tone="muted" variant="caption">
+          Loading event categories…
+        </AppText>
+      ) : null}
 
       {isLoading ? (
         <LoadingState label="Loading events..." />
