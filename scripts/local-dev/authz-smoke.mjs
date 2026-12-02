@@ -685,8 +685,13 @@ console.log('== rides production rules');
 
 {
   const response = await call('A', 'POST', '/graphql', { query: '{ communities { ownerId } }' });
-  expect('GraphQL communities hide owner ids', response.status === 200 &&
-    !response.body?.errors && response.body?.data?.communities?.every((community) => community.ownerId === null), true);
+  expect(
+    'GraphQL communities hide owner ids',
+    response.status === 200 &&
+      !response.body?.errors &&
+      response.body?.data?.communities?.every((community) => community.ownerId === null),
+    true,
+  );
 }
 
 console.log('== expenses');
@@ -695,19 +700,41 @@ const group = await status('owner creates a group', 201, 'A', 'POST', '/api/v1/e
   groupType: 'APARTMENT',
 });
 {
-  const raceGroup = await status('create group for membership race', 201, 'A', 'POST', '/api/v1/expenses/groups', {
-    name: 'Concurrent expense',
-  });
-  await status('add race member', 200, 'A', 'POST', `/api/v1/expenses/groups/${raceGroup?.id}/members`, { userId: B });
+  const raceGroup = await status(
+    'create group for membership race',
+    201,
+    'A',
+    'POST',
+    '/api/v1/expenses/groups',
+    {
+      name: 'Concurrent expense',
+    },
+  );
+  await status(
+    'add race member',
+    200,
+    'A',
+    'POST',
+    `/api/v1/expenses/groups/${raceGroup?.id}/members`,
+    { userId: B },
+  );
   const [expense, leaving] = await Promise.all([
-    call('A', 'POST', `/api/v1/expenses/groups/${raceGroup?.id}/expenses`, { amount: 10, title: 'Race' }),
+    call('A', 'POST', `/api/v1/expenses/groups/${raceGroup?.id}/expenses`, {
+      amount: 10,
+      title: 'Race',
+    }),
     call('B', 'DELETE', `/api/v1/expenses/groups/${raceGroup?.id}/members/${B}`),
   ]);
   expect('concurrent expense succeeds', expense.status, 201);
   const balances = await call('A', 'GET', `/api/v1/expenses/groups/${raceGroup?.id}/balances`);
-  expect('member cannot leave with a concurrent debt',
-    leaving.status === 409 || (leaving.status === 204 && balances.status === 200 &&
-      !balances.body.some((balance) => balance.fromUserId === B || balance.toUserId === B)), true);
+  expect(
+    'member cannot leave with a concurrent debt',
+    leaving.status === 409 ||
+      (leaving.status === 204 &&
+        balances.status === 200 &&
+        !balances.body.some((balance) => balance.fromUserId === B || balance.toUserId === B)),
+    true,
+  );
 }
 await status(
   'stranger cannot read the group',
