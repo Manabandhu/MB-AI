@@ -17,3 +17,7 @@ coverage/
 
 # Local dev stack state (signing keys, logs, pids)
 .local-dev/
+
+docs/sdlc/dashboard.html
+docs/sdlc/.runs/
+docs/sdlc/live/

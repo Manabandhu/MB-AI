@@ -1,0 +1,21 @@
+{"ts":"2026-12-01T22:01:59Z","actor":"delivery-lead","type":"hire","title":"product-owner joined","data":{"role":"product-owner","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:01:59Z","actor":"delivery-lead","type":"hire","title":"requirements-analyst joined","data":{"role":"requirements-analyst","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:01:59Z","actor":"delivery-lead","type":"hire","title":"solution-architect joined","data":{"role":"solution-architect","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:01:59Z","actor":"delivery-lead","type":"hire","title":"developer joined","data":{"role":"developer","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:02:00Z","actor":"delivery-lead","type":"hire","title":"code-reviewer joined","data":{"role":"code-reviewer","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:02:00Z","actor":"delivery-lead","type":"hire","title":"security-reviewer joined","data":{"role":"security-reviewer","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:02:00Z","actor":"delivery-lead","type":"hire","title":"qa-engineer joined","data":{"role":"qa-engineer","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:02:00Z","actor":"delivery-lead","type":"hire","title":"uat-tester joined","data":{"role":"uat-tester","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:02:01Z","actor":"delivery-lead","type":"hire","title":"devops-engineer joined","data":{"role":"devops-engineer","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:02:01Z","actor":"delivery-lead","type":"hire","title":"tech-writer joined","data":{"role":"tech-writer","kind":"core","model":"inherit","reason":"core team"}}
+{"ts":"2026-12-01T22:02:01Z","actor":"delivery-lead","type":"init","title":"Onboarding ManaBandhu (MB-AI)","data":{"mode":"onboard","autonomy":"full","auto_push":"none"}}
+{"ts":"2026-12-01T22:02:01Z","actor":"delivery-lead","type":"meeting","title":"Kickoff","data":{"kind":"kickoff","participants":["delivery-lead","product-owner","requirements-analyst","solution-architect","developer","code-reviewer","security-reviewer","qa-engineer","uat-tester","devops-engineer","tech-writer"]}}
+{"ts":"2026-12-01T22:02:01Z","actor":"delivery-lead","type":"user_input","title":"Kickoff answers","data":{"summary":"Onboard existing repo; no budget limit; local only, no push; no extra constraints"}}
+{"ts":"2026-12-01T22:02:08Z","actor":"delivery-lead","type":"status","title":"product-owner working","data":{"agent":"product-owner","state":"working","now":"Discovering product from code","story":"—"}}
+{"ts":"2026-12-01T22:02:08Z","actor":"delivery-lead","type":"status","title":"requirements-analyst working","data":{"agent":"requirements-analyst","state":"working","now":"Reverse-engineering feature inventory","story":"—"}}
+{"ts":"2026-12-01T22:02:08Z","actor":"delivery-lead","type":"status","title":"solution-architect working","data":{"agent":"solution-architect","state":"working","now":"Assessing architecture and tech debt","story":"—"}}
+{"ts":"2026-12-01T22:02:08Z","actor":"delivery-lead","type":"status","title":"qa-engineer working","data":{"agent":"qa-engineer","state":"working","now":"Baselining test health","story":"—"}}
+{"ts":"2026-12-01T22:02:08Z","actor":"delivery-lead","type":"status","title":"security-reviewer working","data":{"agent":"security-reviewer","state":"working","now":"Baselining security posture","story":"—"}}
+{"ts":"2026-12-01T22:02:08Z","actor":"delivery-lead","type":"status","title":"devops-engineer working","data":{"agent":"devops-engineer","state":"working","now":"Baselining build and CI/CD","story":"—"}}
+{"ts":"2026-12-01T22:03:59Z","actor":"devops-engineer","type":"onboarding","title":"Delivery baseline: GitHub Actions, secret-command deploys, shared Supabase, no rollback verification or observability","ref":"docs/sdlc/onboarding/devops-baseline.md","data":{"area":"delivery"}}
+{"ts":"2026-12-01T22:03:59Z","actor":"delivery-lead","type":"status","title":"devops-engineer done","data":{"agent":"devops-engineer","state":"done","now":"Delivery baseline written","story":"—"}}
