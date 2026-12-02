@@ -39,7 +39,8 @@ import com.manabandhu.backend.notifications.Notification;
 import com.manabandhu.backend.notifications.NotificationPublisher;
 
 @DataJpaTest(properties = {"spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"})
-@Import({RoomBookingService.class, RoomInquiryService.class, RoomListingService.class, ContactOwnerService.class,
+@Import({RoomBookingService.class, RoomInquiryService.class, RoomReportService.class, RoomListingService.class,
+        ContactOwnerService.class,
         ConversationParticipantService.class, ConversationService.class, MessageService.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class RoomRequestConcurrencyTest {
@@ -49,6 +50,7 @@ class RoomRequestConcurrencyTest {
     @Autowired RoomInquiryRepository inquiries;
     @Autowired RoomBookingService bookingService;
     @Autowired RoomInquiryService inquiryService;
+    @Autowired RoomReportService reportService;
     @Autowired PlatformTransactionManager transactionManager;
 
     @MockitoBean AdminAuditService audit;
@@ -66,7 +68,8 @@ class RoomRequestConcurrencyTest {
 
     @Test
     void concurrentBookingsLeaveOnePendingRequest() throws Exception {
-        var result = overlap(this::book);
+        var result = overlap(() -> statusOfCreate(
+                () -> bookingService.create(listingId, guest, new CreateRoomBookingInput("Hello"))));
         assertThat(result).isEqualTo(new Results<>(HttpStatus.CREATED, HttpStatus.CONFLICT));
         assertThat(bookings.findByListingIdOrderByCreatedAtDesc(listingId, Paging.firstPage()))
                 .singleElement().extracting(RoomBooking::getStatus).isEqualTo("pending");
@@ -86,9 +89,37 @@ class RoomRequestConcurrencyTest {
                 anyString(), anyString(), eq("/chat/" + result.first().conversationId()));
     }
 
-    private HttpStatus book() {
+    @Test
+    void concurrentReportsLeaveOneOpenReportForTheReporter() throws Exception {
+        var actor = new Actor(guest, false, false);
+        var input = new CreateReportInput("spam", null);
+
+        var result = overlap(() -> statusOfCreate(() -> reportService.create(actor, listingId, input)));
+
+        assertThat(result).isEqualTo(new Results<>(HttpStatus.CREATED, HttpStatus.CONFLICT));
+        assertThat(reportService.findByReporter(actor))
+                .singleElement().extracting(RoomReport::getStatus).isEqualTo("open");
+    }
+
+    @Test
+    void separateReportersAndPreviouslyResolvedReportsCanSubmit() {
+        var actor = new Actor(guest, false, false);
+        var other = new Actor(UUID.randomUUID(), false, false);
+        var moderator = new Actor(UUID.randomUUID(), true, false);
+        var input = new CreateReportInput("spam", null);
+
+        var first = reportService.create(actor, listingId, input);
+        assertThat(reportService.create(other, listingId, input).getStatus()).isEqualTo("open");
+
+        reportService.review(moderator, first.getId(), "resolved", "Reviewed");
+        assertThat(reportService.create(actor, listingId, input).getStatus()).isEqualTo("open");
+        assertThat(reportService.findByReporter(actor)).extracting(RoomReport::getStatus)
+                .containsExactlyInAnyOrder("resolved", "open");
+    }
+
+    private static HttpStatus statusOfCreate(Runnable create) {
         try {
-            bookingService.create(listingId, guest, new CreateRoomBookingInput("Hello"));
+            create.run();
             return HttpStatus.CREATED;
         } catch (ResponseStatusException error) {
             return HttpStatus.valueOf(error.getStatusCode().value());
