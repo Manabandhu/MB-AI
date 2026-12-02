@@ -15,3 +15,4 @@
 | UAT tester | sdlc-team:uat-tester | core | active | 2026-12-01 |  | inherit | onboarding existing repo |
 | DevOps engineer | sdlc-team:devops-engineer | core | active | 2026-12-01 |  | inherit | onboarding existing repo |
 | Tech writer | sdlc-team:tech-writer | core | active | 2026-12-01 |  | inherit | onboarding existing repo |
+| Database engineer | database-engineer (.claude/agents) | specialist | active | 2026-12-01 |  | sonnet | TD-002/TD-006/TD-021: migrations, DB roles, Postgres tests |
