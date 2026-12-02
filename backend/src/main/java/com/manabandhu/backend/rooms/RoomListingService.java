@@ -71,7 +71,16 @@ public class RoomListingService {
     /** Visible to everyone when active or paused; drafts, rejected and rented listings only to the owner or an admin. */
     @Transactional(readOnly = true)
     public RoomListing requireVisible(UUID id, Actor viewer) {
-        var listing = repository.findById(id)
+        return requireVisible(repository.findById(id), viewer);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    RoomListing requireVisibleForUpdate(UUID id, Actor viewer) {
+        return requireVisible(repository.findByIdForUpdate(id), viewer);
+    }
+
+    private static RoomListing requireVisible(Optional<RoomListing> candidate, Actor viewer) {
+        var listing = candidate
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room listing not found"));
         if (isPublic(listing) || (viewer != null && (viewer.admin() || viewer.is(listing.getOwnerId())))) {
             return listing;

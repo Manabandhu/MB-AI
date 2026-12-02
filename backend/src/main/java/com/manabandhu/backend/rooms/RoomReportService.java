@@ -41,10 +41,11 @@ public class RoomReportService {
         return repository.findByReporterIdOrderByCreatedAtDesc(actor.id(), Paging.firstPage());
     }
 
-    /** Anyone signed in can report a listing they can see, except their own; one open report per listing. */
+    /** Anyone signed in can report a listing they can see, except their own; one open report per listing and reporter. */
     @Transactional
     public RoomReport create(Actor actor, UUID listingId, CreateReportInput input) {
-        var listing = listingService.requireVisible(listingId, actor);
+        // Serialize the open-report check and insert for this listing.
+        var listing = listingService.requireVisibleForUpdate(listingId, actor);
         if (actor.is(listing.getOwnerId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot report your own listing");
         }

@@ -203,10 +203,10 @@ class RoomsProductionRulesTest {
 
     @Test
     void ownersCannotReportTheirOwnListingAndDraftsCannotBeReported() {
-        listing("active");
+        when(listingRepository.findByIdForUpdate(listingId)).thenReturn(Optional.of(roomListing("active")));
         assertThatThrownBy(() -> reportService.create(owner, listingId, new CreateReportInput("spam", null)))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.BAD_REQUEST));
-        listing("draft");
+        when(listingRepository.findByIdForUpdate(listingId)).thenReturn(Optional.of(roomListing("draft")));
         assertThatThrownBy(() -> reportService.create(guest, listingId, new CreateReportInput("spam", null)))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.NOT_FOUND));
     }
