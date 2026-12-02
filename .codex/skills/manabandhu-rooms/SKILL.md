@@ -109,7 +109,7 @@ Listing statuses: `draft`, `active`, `paused`, `archived`, `rented`, `rejected` 
 - Cross-user enforcement lives in the Spring service layer (the backend connects as the `postgres` superuser, which bypasses RLS, so RLS is defense-in-depth; service-layer checks are authoritative).
 - Listing state transitions are validated server-side: draft→active/archived, active→paused/archived/rented, paused→active/archived/rented, rented→active/archived; rejected→active/draft is admin-only.
 - Self-inquiry and duplicate-pending inquiries are rejected. Only the listing owner can accept/reject; only the requester can cancel.
-- Reports: members can report visible listings and cannot report their own listing. Concurrent submissions lock the listing before checking for an existing open report for that reporter. Review queue and review are admin-only inside `RoomReportService` (status whitelist, 400 otherwise).
+- Reports: members can report visible listings and cannot report their own listing. Submissions and moderator reopens share a listing lock. Reopen returns 409 if a different report from the same reporter is already open for that listing. Review queue and review are admin-only inside `RoomReportService` (status whitelist, 400 otherwise).
 - Services take `Actor` (`RoomListingService.requireOwned`/`requireVisible`); the controller never decides ownership.
 - RLS is enabled on every rooms table and `anon`/`authenticated` have no grants (V39 revoked the last ones on `room_inquiries` and the `room_amenities` catalog); the frontend reads rooms only through the backend.
 

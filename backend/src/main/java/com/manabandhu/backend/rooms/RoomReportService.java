@@ -61,7 +61,17 @@ public class RoomReportService {
         requireModerator(actor);
         var report = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Report not found"));
-        report.setStatus(requireStatus(status));
+        requireStatus(status);
+        if ("open".equals(status)) {
+            // A member submission uses the same listing lock before checking for an open report.
+            listingService.requireVisibleForUpdate(report.getListingId(), actor);
+            if (repository.existsByListingIdAndReporterIdAndStatusAndIdNot(
+                    report.getListingId(), report.getReporterId(), "open", id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Another open report exists for this reporter and listing");
+            }
+        }
+        report.setStatus(status);
         report.setReviewerId(actor.id());
         report.setResolution(resolution);
         report.setReviewedAt(Instant.now());

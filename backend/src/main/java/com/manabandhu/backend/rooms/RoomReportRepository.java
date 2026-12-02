@@ -14,4 +14,6 @@ interface RoomReportRepository extends JpaRepository<RoomReport, UUID> {
     List<RoomReport> findByReporterIdOrderByCreatedAtDesc(UUID reporterId, Pageable pageable);
 
     boolean existsByListingIdAndReporterIdAndStatus(UUID listingId, UUID reporterId, String status);
+
+    boolean existsByListingIdAndReporterIdAndStatusAndIdNot(UUID listingId, UUID reporterId, String status, UUID id);
 }

@@ -54,3 +54,5 @@ description: Maintain ManaBandhu's canonical OpenAPI, GraphQL, and AsyncAPI cont
 - `/rides/offers` `size` maximum is 100 (2026-11-02), matching the backend cap.
 
 - Expense creation accepts only EQUAL splits; deleting a group with financial records returns 409. GraphQL Community.ownerId always resolves to null.
+
+- Room report moderation returns 409 when reopening a report would create a second open case for the same reporter and listing.

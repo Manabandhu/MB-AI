@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import java.math.BigDecimal;
@@ -68,7 +69,7 @@ class RoomRequestConcurrencyTest {
 
     @Test
     void concurrentBookingsLeaveOnePendingRequest() throws Exception {
-        var result = overlap(() -> statusOfCreate(
+        var result = overlap(() -> statusOfWrite(HttpStatus.CREATED,
                 () -> bookingService.create(listingId, guest, new CreateRoomBookingInput("Hello"))));
         assertThat(result).isEqualTo(new Results<>(HttpStatus.CREATED, HttpStatus.CONFLICT));
         assertThat(bookings.findByListingIdOrderByCreatedAtDesc(listingId, Paging.firstPage()))
@@ -94,7 +95,7 @@ class RoomRequestConcurrencyTest {
         var actor = new Actor(guest, false, false);
         var input = new CreateReportInput("spam", null);
 
-        var result = overlap(() -> statusOfCreate(() -> reportService.create(actor, listingId, input)));
+        var result = overlap(() -> statusOfWrite(HttpStatus.CREATED, () -> reportService.create(actor, listingId, input)));
 
         assertThat(result).isEqualTo(new Results<>(HttpStatus.CREATED, HttpStatus.CONFLICT));
         assertThat(reportService.findByReporter(actor))
@@ -117,24 +118,69 @@ class RoomRequestConcurrencyTest {
                 .containsExactlyInAnyOrder("resolved", "open");
     }
 
-    private static HttpStatus statusOfCreate(Runnable create) {
+    @Test
+    void moderatorCanReopenWithoutACompetingReport() {
+        var actor = new Actor(guest, false, false);
+        var other = new Actor(UUID.randomUUID(), false, false);
+        var moderator = new Actor(UUID.randomUUID(), true, false);
+        var input = new CreateReportInput("spam", null);
+
+        var first = reportService.create(actor, listingId, input);
+        reportService.review(moderator, first.getId(), "resolved", "Reviewed");
+        reportService.create(other, listingId, input);
+
+        var reopened = reportService.review(moderator, first.getId(), "open", "Reopened");
+        assertThat(reopened.getStatus()).isEqualTo("open");
+        assertThat(reopened.getReviewerId()).isEqualTo(moderator.id());
+        assertThat(reopened.getReviewedAt()).isNotNull();
+        assertThat(reportService.review(moderator, first.getId(), "open", "Updated").getResolution())
+                .isEqualTo("Updated");
+        verify(audit, times(3)).record(moderator.id().toString(), "room_report.review", "ROOM_REPORT",
+                first.getId().toString());
+    }
+
+    @Test
+    void concurrentMemberSubmissionBlocksModeratorReopen() throws Exception {
+        var actor = new Actor(guest, false, false);
+        var moderator = new Actor(UUID.randomUUID(), true, false);
+        var input = new CreateReportInput("spam", null);
+
+        var first = reportService.create(actor, listingId, input);
+        reportService.review(moderator, first.getId(), "resolved", "Reviewed");
+
+        var result = overlap(
+                () -> statusOfWrite(HttpStatus.CREATED, () -> reportService.create(actor, listingId, input)),
+                () -> statusOfWrite(HttpStatus.OK, () -> reportService.review(moderator, first.getId(), "open", null)));
+
+        assertThat(result).isEqualTo(new Results<>(HttpStatus.CREATED, HttpStatus.CONFLICT));
+        assertThat(reportService.findByReporter(actor)).extracting(RoomReport::getStatus)
+                .containsExactlyInAnyOrder("resolved", "open");
+        verify(audit).record(moderator.id().toString(), "room_report.review", "ROOM_REPORT",
+                first.getId().toString());
+    }
+
+    private static HttpStatus statusOfWrite(HttpStatus success, Runnable write) {
         try {
-            create.run();
-            return HttpStatus.CREATED;
+            write.run();
+            return success;
         } catch (ResponseStatusException error) {
             return HttpStatus.valueOf(error.getStatusCode().value());
         }
     }
 
     private <T> Results<T> overlap(Supplier<T> request) throws Exception {
+        return overlap(request, request);
+    }
+
+    private <T> Results<T> overlap(Supplier<T> firstRequest, Supplier<T> secondRequest) throws Exception {
         var secondStarted = new CountDownLatch(1);
         try (var executor = Executors.newSingleThreadExecutor()) {
             var first = transactionManager.getTransaction(new DefaultTransactionDefinition());
             try {
-                var firstResult = request.get();
+                var firstResult = firstRequest.get();
                 var second = executor.submit(() -> {
                     secondStarted.countDown();
-                    return request.get();
+                    return secondRequest.get();
                 });
                 assertThat(secondStarted.await(5, TimeUnit.SECONDS)).isTrue();
                 assertThatThrownBy(() -> second.get(250, TimeUnit.MILLISECONDS))
