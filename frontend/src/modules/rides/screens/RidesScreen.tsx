@@ -192,12 +192,18 @@ export function RidesScreen({ screenId = 'home' }: { screenId?: RidesScreenId })
           ? ' The When, Luggage and drawn-area filters only check rides loaded so far.'
           : ''}
       </AppText>
+      {query.isFetchNextPageError ? (
+        <AppText aria-live="polite" tone="danger" variant="caption">
+          Could not load more rides.
+        </AppText>
+      ) : null}
       <XStack>
         <AppButton
+          disabled={query.isRefetching}
           icon="refresh"
-          label="Load more rides"
+          label={query.isFetchNextPageError ? 'Retry loading more rides' : 'Load more rides'}
           loading={query.isFetchingNextPage}
-          onPress={() => query.fetchNextPage()}
+          onPress={() => query.fetchNextPage({ cancelRefetch: false })}
           size="sm"
           variant="secondary"
         />
@@ -262,7 +268,7 @@ export function RidesScreen({ screenId = 'home' }: { screenId?: RidesScreenId })
     if (query.isLoading) {
       return <LoadingState count={3} label="Loading rides…" variant="skeleton" />;
     }
-    if (query.isError) {
+    if (query.isError && !query.isFetchNextPageError) {
       return (
         <ErrorState
           body={errorMessage(query.error)}
