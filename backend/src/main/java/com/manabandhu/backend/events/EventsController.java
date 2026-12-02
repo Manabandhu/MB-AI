@@ -31,7 +31,12 @@ public class EventsController {
     }
 
     @GetMapping
-    Page<Event> list(Authentication authentication, @RequestParam(required = false) String q, Pageable pageable) {
+    Page<Event> list(Authentication authentication, @RequestParam(required = false) String q,
+                     @RequestParam(defaultValue = "false") boolean upcoming, Pageable pageable) {
+        if (upcoming) {
+            var viewer = Actor.from(authentication).orElse(null);
+            return service.findUpcoming(q, pageable).map(event -> event.viewedBy(viewer));
+        }
         return search(authentication, q, pageable);
     }
 

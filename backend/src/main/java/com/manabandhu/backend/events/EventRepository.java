@@ -1,5 +1,6 @@
 package com.manabandhu.backend.events;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,6 +24,16 @@ interface EventRepository extends JpaRepository<Event, UUID> {
     List<Event> findByOrganizerIdOrderByCreatedAtDesc(UUID organizerId);
 
     Page<Event> findByStatusOrderByStartAtAsc(String status, Pageable pageable);
+
+    @Query("""
+            SELECT e FROM Event e
+            WHERE e.status = :status AND e.endAt >= :cutoff
+            AND (:query = '' OR LOWER(e.title) LIKE LOWER(CONCAT('%', :query, '%'))
+                 OR LOWER(e.location) LIKE LOWER(CONCAT('%', :query, '%')))
+            ORDER BY e.startAt ASC, e.id ASC
+            """)
+    Page<Event> searchUpcoming(@Param("status") String status, @Param("cutoff") Instant cutoff,
+                               @Param("query") String query, Pageable pageable);
 
     @Query("SELECT e FROM Event e WHERE e.status = :status AND (LOWER(e.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(e.location) LIKE LOWER(CONCAT('%', :query, '%')))")
     Page<Event> searchPublished(@Param("status") String status, @Param("query") String query, Pageable pageable);

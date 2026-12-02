@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 import { useAuthStore } from '@/lib/authStore';
-import { listEventCategories, listEvents } from '@/modules/events/api';
+import { listEventCategories, listUpcomingEvents } from '@/modules/events/api';
 import {
   AppButton,
   AppIcon,
@@ -54,8 +54,8 @@ export default function EventsHomeScreen() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['events', 'list'],
-    queryFn: listEvents,
+    queryKey: ['events', 'upcoming'],
+    queryFn: listUpcomingEvents,
     staleTime: 1000 * 60 * 2,
   });
   const { data: categories = [] } = useQuery({

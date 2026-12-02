@@ -60,6 +60,18 @@ class PagedResponseShapeWebTest {
     }
 
     @Test
+    void upcomingFilterCanBeCombinedWithTextSearch() throws Exception {
+        var pageable = PageRequest.of(0, 2);
+        when(service.findUpcoming("Irving", pageable))
+                .thenReturn(new PageImpl<Event>(List.of(), pageable, 0));
+
+        mockMvc.perform(get("/api/v1/events").param("upcoming", "true").param("q", "Irving").param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty())
+                .andExpect(jsonPath("$.page.size").value(2));
+    }
+
+    @Test
     void anonymousEventReadsHideTheOrganizerId() throws Exception {
         var event = new Event(java.util.UUID.randomUUID(), "Meetup", null, "Irving", null, null,
                 java.time.Instant.now(), java.time.Instant.now().plusSeconds(3600), java.util.UUID.randomUUID(), "PUBLISHED");

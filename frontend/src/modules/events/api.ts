@@ -31,6 +31,11 @@ export async function listEvents(): Promise<Event[]> {
   return toPage(await parseJsonOrThrow<RawPage<Event>>(response, 'Events')).content;
 }
 
+export async function listUpcomingEvents(): Promise<Event[]> {
+  const response = await apiFetch('/api/v1/events?upcoming=true');
+  return toPage(await parseJsonOrThrow<RawPage<Event>>(response, 'Events')).content;
+}
+
 export async function listEventCategories(): Promise<EventCategory[]> {
   return parseJsonOrThrow(await apiFetch('/api/v1/events/categories'), 'Event categories');
 }
