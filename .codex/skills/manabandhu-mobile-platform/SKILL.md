@@ -145,6 +145,9 @@ description: Maintain ManaBandhu's Expo and React Native client across iOS, Andr
 - i18n: `src/i18n/` (`i18next` + `react-i18next` + `expo-localization`) with `en`, `te`, `hi` for the shell, Home, Profile, and Appearance strings; `useT()` is typed against `en.ts`. Language preference (`system | en | te | hi`) lives in `useAppearanceStore`; `applyLanguage` also sets the `@manabandhu/core` format locale. Modules add their own keys when they migrate.
 - Persisted cache: `PersistQueryClientProvider` + AsyncStorage (`lib/queryPersistence.ts`, 24 h max age). Only queries with `meta: persistMeta` (public Home widgets and aggregate shell counts) are written; the cache is removed whenever the signed-in member changes.
 - Ride search keeps its loaded pages visible when a next-page request fails. Its paging control retries that page without restarting the search.
+- Events Home uses its own upcoming-events query key, separate from unfiltered event consumers.
+- The app Home events widget persists the upcoming list under its own query key, so the old unfiltered widget results cannot populate it.
+- Events Home offers category loading and retry feedback next to its filters while leaving event results usable.
 - Sharing: `lib/share.ts` (`linkTo`, `shareLink`) uses the native share sheet, the Web Share API, or the clipboard; set `EXPO_PUBLIC_WEB_URL` so links use the public domain. Home ends with an `InviteCard`.
 - `pnpm verify` now also runs `verify:design` (design-system ratchet). `frontend/AGENTS.md` points at the Expo SDK 57 docs.
 - `frontend/.env.example` documents `EXPO_PUBLIC_WEB_URL` (public origin for shared links) and `APP_LINK_DOMAIN` (universal/App Links domain for `app.config.js`); both are optional and empty by default.
@@ -197,7 +200,3 @@ description: Maintain ManaBandhu's Expo and React Native client across iOS, Andr
 - Structure cleanup (2026-10-30): imports use `@/lib/api` (the `@/lib/apiClient` shim was removed) and `@/modules/shared/ui/*` (the old `shared/components` folder and the per-module `utils/notify` re-exports were removed; use `@/modules/shared/ui/notify`). Dates, times and counts go through `@manabandhu/core` (`formatDate`, `formatTime`, `formatNumber`) instead of `toLocale*String`. The module follows the layout in `frontend/src/modules/README.md` (`utils/`, `hooks/`, `stores/`). Map views live in `shared/ui/map/`: `mapTypes.ts` holds the props and marker types both platforms share (previously duplicated), `web/mapKitTypes.ts` the MapKit JS typings, and `web/mapHtml.ts` the marker/control HTML helpers.
 - Module boundaries (2026-10-30): other modules import this one only through its `index.ts`; `pnpm verify:boundaries` (in `pnpm verify` and the Quality workflow) fails on deep imports and on imports from a higher layer (shared < notifications < onboarding < auth < feature modules < foundation). `frontend/src/modules/README.md` documents the layers; route files in `src/app` stay thin and may import a module's screen file directly.
 - `shared/hooks/uploadTypes.ts` moved to `shared/utils/uploadTypes.ts` (2026-11-02): `hooks/` only holds `use*` hooks.
-
-- Chat retains same-conversation content during temporary background refresh failures and offers a retry without leaving the screen. Drafts and messages stay scoped to the current user and conversation.
-- Conversation detail screens mount account-scoped queries only after the signed-in account is known.
-- Chat detail queries bypass automatic retry after access denial or missing conversation responses.

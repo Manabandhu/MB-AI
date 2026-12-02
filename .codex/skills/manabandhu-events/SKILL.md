@@ -33,7 +33,7 @@ Owns event discovery, search, details, creation, saves, user events, attendance,
 ## API Surface
 
 - `listEvents()` -> `GET /api/v1/events` (PagedModel)
-- `listUpcomingEvents()` -> `GET /api/v1/events?upcoming=true` for Events Home (published events that have not ended, ordered by start time before pagination)
+- `listUpcomingEvents()` -> `GET /api/v1/events?upcoming=true` for Events Home and `EventsHomeWidget` (published events that have not ended, ordered by start time before pagination)
 - `searchEvents(query)` -> `GET /api/v1/events/search?q={query}` (results shown as returned; the search screen debounces 350 ms)
 - `getEvent(id)` -> `GET /api/v1/events/{id}`
 - `listEventCategories()` -> `GET /api/v1/events/categories`
@@ -91,7 +91,7 @@ Owns event discovery, search, details, creation, saves, user events, attendance,
 - Public API: `events/index.ts` exports `moduleMeta` and `EventsHomeWidget` (next three upcoming events).
 - The Home widget query sets `meta: persistMeta` (public listings only) so it survives app restarts for 24 h.
 - Design-system pass (2026-10): exact design-system hex values in this module were replaced with `palette.*` references and numeric width checks with `breakpoint.*` tokens (desktop layouts now start at `breakpoint.medium` = 600 instead of 768). Remaining literals are listed in `scripts/design-baseline.json`; clear them during this module's review and run `node scripts/verify-design-system.mjs --update`.
-- Events Home requests the server's upcoming filter before pagination. The separate `EventsHomeWidget` still uses the unfiltered list and can miss future events when past events fill the page.
+- Events Home and `EventsHomeWidget` request the server's upcoming filter before pagination. The widget selects the next three future starts and uses a separate cache key from its former unfiltered query.
 - Events Home loads category filters separately from the event list. A category failure shows an inline retry while keeping loaded events and search text available. A successful empty category response leaves only the All Events filter.
 - P0 fixes (2026-10-10): `GET /api/v1/events/saved` and GraphQL `savedEvents` used to return every event with status "saved" to anyone. Both now require a login and return only events the caller RSVPed to (`going|interested|maybe`) or saved (`saved`), soonest first, at most 200 (`EventsService.findSaved(Actor)` → `EventRepository.findSavedByUser`). RSVP statuses are stored lowercase from an allowlist (`going|interested|maybe|saved|not_going`, 400 otherwise); older uppercase rows still match through `lower()`. Malformed `startAt`/`endAt` return 400 (`EventsService.parseInstant`), as does `endAt` not after `startAt`. GraphQL `events` is capped at 100. `SavedEventsScreen` shows a sign-in prompt to signed-out visitors, has pull-to-refresh and real errors (`listSavedEvents` throws instead of returning `[]`). An RSVP refreshes the saved list.
 - RSVP notifications go to the organiser only when the status actually changes to going or interested.
