@@ -103,3 +103,5 @@ Owns expense groups, entries, balances, settlements, currency precision, partici
 - Visual QA pass (2026-10-14, offline stack, 390/768/1440 light+dark): the home tab that lists settlements is labelled "Settlements" (it was "Activity" but only ever held settlements); the balance action reads "Mark $X received" / "Record paying $X" because the row already names the person and the longer label was cut off on phones.
 
 - Expense integrity: membership changes, expense creation, settlement creation and settlement status updates serialize on the group row. Deletion is allowed only for groups without expense or settlement records. New expenses accept only EQUAL splits; unsupported split types return 400.
+
+- Group removal confirms loss of access without claiming balances are settled. The screen retains the loaded balance check and shows the server's payment-conflict reason for failed removal or leave. Only successful self-leave returns to Expenses.

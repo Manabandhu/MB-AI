@@ -190,7 +190,11 @@ export function GroupDetailsScreen({ groupId }: GroupDetailsScreenProps) {
       if (userId === currentUserId) router.replace('/expenses' as Href);
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
     },
-    onError: (err) => showError('Could not update the group', err),
+    onError: (err, userId) =>
+      showError(
+        userId === currentUserId ? 'Could not leave the group' : 'Could not remove the member',
+        err,
+      ),
   });
 
   const refresh = () => {
@@ -275,7 +279,7 @@ export function GroupDetailsScreen({ groupId }: GroupDetailsScreenProps) {
           }
         : {
             title: `Remove ${who}?`,
-            body: 'They are all settled up. They will no longer see this group; expenses they shared stay in the history.',
+            body: 'They will lose access to this group. Expenses they shared will stay in its history.',
             confirmLabel: 'Remove',
             destructive: true,
           },
