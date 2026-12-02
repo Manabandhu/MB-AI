@@ -66,6 +66,7 @@ type Source = {
   label: string;
   isLoading: boolean;
   isError: boolean;
+  isSuccess: boolean;
   refetch: () => void;
   results: Result[];
 };
@@ -152,6 +153,7 @@ export function SearchScreen() {
     ) => ({
       isLoading: q.isLoading,
       isError: q.isError,
+      isSuccess: q.isSuccess,
       refetch: () => void q.refetch(),
     });
     return [
@@ -174,6 +176,8 @@ export function SearchScreen() {
     : [];
   const failed = activeSources.filter((source) => source.isError);
   const loading = activeSources.filter((source) => source.isLoading);
+  const showNoResults =
+    results.length === 0 && activeSources.length > 0 && activeSources.every((s) => s.isSuccess);
   const showRides = query.length > 0 && (activeCategory === 'all' || activeCategory === 'rides');
 
   const header = (
@@ -251,10 +255,16 @@ export function SearchScreen() {
         />
       ) : null}
 
+      {results.length === 0 && failed.length > 0 ? (
+        <AppText aria-live="polite" tone="muted" variant="caption">
+          Search is incomplete. Retry to check for matches.
+        </AppText>
+      ) : null}
+
       {failed.map((source) => (
         <Card key={source.id} variant="filled">
           <ErrorState
-            body="Results from other sections are still shown."
+            body="Try again to search this section."
             compact
             onRetry={source.refetch}
             title={`${source.label} couldn't be searched`}
@@ -288,7 +298,7 @@ export function SearchScreen() {
         </YStack>
       ) : null}
 
-      {results.length === 0 && loading.length === 0 && failed.length < activeSources.length ? (
+      {showNoResults ? (
         <EmptyState
           body={
             activeCategory === 'all'

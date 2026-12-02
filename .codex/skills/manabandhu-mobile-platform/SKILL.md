@@ -203,3 +203,5 @@ description: Maintain ManaBandhu's Expo and React Native client across iOS, Andr
 - `shared/hooks/uploadTypes.ts` moved to `shared/utils/uploadTypes.ts` (2026-11-02): `hooks/` only holds `use*` hooks.
 
 - Expense group removal stays on the current screen when the server rejects it. Successful self-leave returns to Expenses.
+
+- Global search shows an incomplete status when source failures leave no matches and preserves the per-source retry controls.
