@@ -39,6 +39,7 @@ export function OnboardingScreen({ kind }: { kind: OnboardingStepKey }) {
     finishLater,
     allPledged,
     pledgeMissing,
+    isChangingAvatar,
   } = flow;
   const StepView = STEP_VIEWS[meta.index - 1] ?? STEP_VIEWS[0];
 
@@ -94,6 +95,7 @@ export function OnboardingScreen({ kind }: { kind: OnboardingStepKey }) {
               <Pressable
                 accessibilityLabel="Skip this step"
                 accessibilityRole="button"
+                disabled={isChangingAvatar}
                 hitSlop={8}
                 onPress={handleSkip}
                 style={styles.skipButton}
@@ -154,6 +156,7 @@ export function OnboardingScreen({ kind }: { kind: OnboardingStepKey }) {
             disabled={
               saveStepMutation.isPending ||
               completeMutation.isPending ||
+              isChangingAvatar ||
               !allPledged ||
               (meta.index === 8 && progressLoading)
             }
@@ -171,7 +174,12 @@ export function OnboardingScreen({ kind }: { kind: OnboardingStepKey }) {
             onPress={handleNext}
           />
           {meta.index < 8 ? (
-            <AppButton label="Finish setup later" onPress={finishLater} variant="ghost" />
+            <AppButton
+              disabled={isChangingAvatar}
+              label="Finish setup later"
+              onPress={finishLater}
+              variant="ghost"
+            />
           ) : null}
         </View>
       </View>
