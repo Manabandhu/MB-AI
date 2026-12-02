@@ -93,8 +93,8 @@ public class ExpenseGroupService {
     }
 
     /**
-     * The owner can remove anyone except themselves; members can leave on their own. Anyone with an open balance in
-     * the group must settle it first: once they are gone nobody could record the settlement (409).
+     * The owner can remove anyone except themselves; members can leave on their own. Anyone with an open balance or
+     * pending settlement in the group must resolve it before leaving (409).
      */
     @Transactional
     public void removeMember(Actor actor, UUID groupId, UUID userId) {
@@ -103,6 +103,10 @@ public class ExpenseGroupService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The owner cannot leave; delete the group instead");
         }
         actor.requireAnyOf("Only the owner or the member can remove this membership", group.getOwnerId(), userId);
+        if (settlementRepository.existsPendingForGroupMember(groupId, userId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This member has a payment awaiting confirmation. Resolve or cancel it before they leave.");
+        }
         if (!balanceService.openBalancesOf(groupId, userId).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "This member still owes or is owed money in this group. Settle up before they leave.");

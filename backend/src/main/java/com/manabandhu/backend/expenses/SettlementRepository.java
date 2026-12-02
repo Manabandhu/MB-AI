@@ -30,6 +30,13 @@ interface SettlementRepository extends JpaRepository<Settlement, UUID> {
 
     boolean existsByGroupIdAndFromUserIdAndToUserIdAndStatus(UUID groupId, UUID fromUserId, UUID toUserId, String status);
 
+    @Query("""
+            SELECT COUNT(s) > 0 FROM Settlement s
+            WHERE s.groupId = :groupId AND LOWER(s.status) = 'pending'
+              AND (s.fromUserId = :userId OR s.toUserId = :userId)
+            """)
+    boolean existsPendingForGroupMember(@Param("groupId") UUID groupId, @Param("userId") UUID userId);
+
     /** Settlements the user paid or received with the given lowercase status. */
     @Query("SELECT COUNT(s) FROM Settlement s WHERE (s.fromUserId = :userId OR s.toUserId = :userId) AND LOWER(s.status) = :status")
     long countForUserWithStatus(@Param("userId") UUID userId, @Param("status") String status);
