@@ -143,6 +143,6 @@ description: Maintain ManaBandhu's root Java 25 Spring Boot modular backend, inc
 - `GET /rides/offers` page size is now capped at 100 (was 500 via the global `max-page-size`) through `Paging.bounded`; ride chat provisioning queries confirmed bookings only (2026-11-02).
 
 - Room booking creation, room inquiries, member report submissions, and moderator reopens lock the listing before checking for a pending booking, reusable chat, or open report. The lock is held until the transaction commits. `RoomRequestConcurrencyTest` covers overlapping booking, inquiry, and report transactions in the embedded JPA test suite.
-- Expense financial writes and membership changes lock the expense group row before reading balances or membership; groups with expense or settlement records cannot be deleted. Community GraphQL masks ownerId.
+- Expense financial writes and membership changes lock the expense group row before reading balances or membership; groups with expense or settlement records cannot be deleted. Membership removal also checks pending payments involving the member while holding that lock. Community GraphQL masks ownerId.
 
 - New room inquiries persist a null stay duration for flexible requests instead of assigning a month count. The existing column is nullable, so stored inquiries and Flyway history are unchanged.

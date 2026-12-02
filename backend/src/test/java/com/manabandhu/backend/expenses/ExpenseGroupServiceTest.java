@@ -98,6 +98,20 @@ class ExpenseGroupServiceTest {
     }
 
     @Test
+    void pendingSettlementBlocksLeavingAndRemovalEvenWithNoBalance() {
+        when(settlements.existsPendingForGroupMember(groupId, memberId)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.removeMember(member, groupId, memberId))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(e.getReason()).contains("awaiting confirmation");
+                });
+        assertThatThrownBy(() -> service.removeMember(owner, groupId, memberId))
+                .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.CONFLICT));
+        verify(access, never()).removeMember(any(), any());
+    }
+
+    @Test
     void settledMemberCanLeave() {
         service.removeMember(member, groupId, memberId);
 
