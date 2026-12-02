@@ -59,3 +59,5 @@ See `docs/sdlc/budget.json` (no limit, report only).
 
 ## Team rules
 - Only `claude-sdlc` is pushed to GitHub (user-approved 2026-12-01); nothing else pushed, no remote deploys, no writes to the shared Supabase project without explicit user approval.
+- Agents never connect to the hosted Supabase DB (read or write, incl. Supabase MCP/psql); all dev and test work uses the local offline stack (D-050, ADR-0009). Local prerequisite: PostgreSQL ≥17 + PostGIS on localhost (not installed yet; TODO: confirm install with user).
+- Team ADRs 0008+ are drafted in `docs/sdlc/architecture/adr/` and copied to `docs/architecture/decisions/` (repo convention) in the implementing commit.
