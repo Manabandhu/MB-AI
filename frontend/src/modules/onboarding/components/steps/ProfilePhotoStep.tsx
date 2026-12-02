@@ -4,7 +4,8 @@ import type { StepProps } from './types';
 
 /** Step 5: Profile Photo & Bio */
 export function ProfilePhotoStep({ flow, styles, colors }: StepProps) {
-  const { bio, setBio, avatarUrl, avatarUpload, chooseAvatar } = flow;
+  const { bio, setBio, avatarUrl, avatarUpload, chooseAvatar, isChangingAvatar, saveStepMutation } =
+    flow;
   return (
     <View style={styles.stepContainer}>
       <View style={styles.photoContainer}>
@@ -18,7 +19,7 @@ export function ProfilePhotoStep({ flow, styles, colors }: StepProps) {
         <Pressable
           accessibilityLabel={avatarUrl ? 'Change profile photo' : 'Add a profile photo'}
           accessibilityRole="button"
-          disabled={avatarUpload.state.status === 'uploading'}
+          disabled={isChangingAvatar || saveStepMutation.isPending}
           hitSlop={8}
           onPress={chooseAvatar}
           style={styles.cameraBadge}
@@ -29,7 +30,9 @@ export function ProfilePhotoStep({ flow, styles, colors }: StepProps) {
       <Text style={styles.photoHint}>
         {avatarUpload.state.status === 'uploading'
           ? `Uploading photo… ${avatarUpload.state.progress}%`
-          : 'A friendly photo helps roommates and carpool partners recognize you'}
+          : isChangingAvatar && avatarUpload.state.status === 'done'
+            ? 'Saving profile photo…'
+            : 'A friendly photo helps roommates and carpool partners recognize you'}
       </Text>
       {avatarUpload.state.status === 'error' ? (
         <Text accessibilityRole="alert" style={styles.photoError}>

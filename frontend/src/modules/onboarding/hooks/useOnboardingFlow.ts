@@ -1,5 +1,5 @@
-import { type Href, router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { type Href, router, useNavigation } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthStore } from '@/lib/authStore';
 import { requestPermissionAndRegister, updateNotificationSettings } from '@/modules/notifications';
 import {
@@ -17,10 +17,16 @@ import {
   STEP_METAS,
 } from '../utils/stepMeta';
 
+function confirmedAvatarUrl(state: ReturnType<typeof useAuthStore.getState>) {
+  const url: unknown = state.user?.user_metadata?.avatar_url;
+  return typeof url === 'string' ? url : '';
+}
+
 /** State, persistence, and navigation for one onboarding step. Step views only render what this returns. */
 export function useOnboardingFlow(kind: OnboardingStepKey) {
   const normalizedKey = normalizeStepKey(kind);
   const meta = STEP_METAS[normalizedKey] || STEP_METAS.goals;
+  const navigation = useNavigation();
 
   const {
     data: config,
@@ -42,19 +48,56 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
   const [secondaryLanguages, setSecondaryLanguages] = useState<string[]>([]);
   const [interestTags, setInterestTags] = useState<string[]>([]);
   const [bio, setBio] = useState<string>('');
-  const [avatarUrl, setAvatarUrl] = useState<string>('');
+  const avatarUrl = useAuthStore(confirmedAvatarUrl);
   const avatarUpload = useImageUpload('avatars');
-  // Uploads the picked photo, then saves it on the account so every avatar in the app shows it.
+  const [isChangingAvatar, setIsChangingAvatar] = useState(false);
+  const changingAvatar = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (meta.key !== 'profile-photo') return;
+    return navigation.addListener('beforeRemove', (event) => {
+      if (changingAvatar.current && useAuthStore.getState().user?.id === changingAvatar.current) {
+        event.preventDefault();
+      }
+    });
+  }, [meta.key, navigation]);
+
+  useEffect(() => {
+    if (meta.key === 'profile-photo') navigation.setOptions({ gestureEnabled: !isChangingAvatar });
+  }, [isChangingAvatar, meta.key, navigation]);
+
   const chooseAvatar = async () => {
-    const url = await avatarUpload.pickAndUpload();
-    if (!url) return;
-    const previous = avatarUrl;
-    setAvatarUrl(url);
+    if (changingAvatar.current || saveStepMutation.isPending) return;
+    const account = useAuthStore.getState();
+    const userId = account.user?.id;
+    if (!userId) {
+      setSaveError('Sign in to add a profile photo.');
+      return;
+    }
+    const previous = confirmedAvatarUrl(account);
+    changingAvatar.current = userId;
+    setIsChangingAvatar(true);
+    setSaveError(null);
     try {
+      const url = await avatarUpload.pickAndUpload();
+      if (!url || useAuthStore.getState().user?.id !== userId) return;
       await useAuthStore.getState().updateProfile({ avatar_url: url });
-      if (previous) await deleteUpload('avatars', previous).catch(() => undefined);
+      const confirmed = useAuthStore.getState();
+      if (
+        confirmed.user?.id === userId &&
+        confirmedAvatarUrl(confirmed) === url &&
+        previous &&
+        previous !== url
+      ) {
+        void deleteUpload('avatars', previous).catch(() => undefined);
+      }
     } catch {
-      setSaveError('Your photo uploaded but could not be saved to your profile. Try again.');
+      if (useAuthStore.getState().user?.id === userId) {
+        setSaveError('Your photo uploaded but could not be saved to your profile. Try again.');
+      }
+    } finally {
+      changingAvatar.current = null;
+      setIsChangingAvatar(false);
     }
   };
   const [notificationPreferences, setNotificationPreferences] = useState<Record<string, boolean>>({
@@ -76,7 +119,6 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
       if (progress.secondaryLanguages?.length) setSecondaryLanguages(progress.secondaryLanguages);
       if (progress.interestTags?.length) setInterestTags(progress.interestTags);
       if (progress.bio) setBio(progress.bio);
-      if (progress.avatarUrl) setAvatarUrl(progress.avatarUrl);
       if (
         progress.notificationPreferences &&
         Object.keys(progress.notificationPreferences).length
@@ -110,7 +152,7 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
   }, [meta.index]);
 
   const handleNext = async () => {
-    if (saveStepMutation.isPending || completeMutation.isPending) return;
+    if (changingAvatar.current || saveStepMutation.isPending || completeMutation.isPending) return;
 
     setSaveError(null);
     if (meta.index === 8) {
@@ -140,7 +182,7 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
     } else if (meta.key === 'interests') {
       payload = { interestTags };
     } else if (meta.key === 'profile-photo') {
-      payload = { bio, avatarUrl };
+      payload = { bio, avatarUrl: confirmedAvatarUrl(useAuthStore.getState()) };
     } else if (meta.key === 'notifications') {
       payload = { notificationPreferences };
     } else if (meta.key === 'trust_safety') {
@@ -173,6 +215,7 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
   };
 
   const handleBack = () => {
+    if (changingAvatar.current) return;
     if (router.canGoBack()) {
       router.back();
     } else {
@@ -181,11 +224,13 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
   };
 
   const handleSkip = () => {
-    router.push(meta.nextRoute as Href);
+    if (!changingAvatar.current) router.push(meta.nextRoute as Href);
   };
 
   // Leaves setup without completing it: sign-in keeps bringing the member back here until they finish.
-  const finishLater = () => router.replace('/home');
+  const finishLater = () => {
+    if (!changingAvatar.current) router.replace('/home');
+  };
 
   const pledgeOptions = stepConfig?.options ?? [];
   const allPledged =
@@ -247,6 +292,7 @@ export function useOnboardingFlow(kind: OnboardingStepKey) {
     setBio,
     avatarUrl,
     avatarUpload,
+    isChangingAvatar,
     chooseAvatar,
     notificationPreferences,
     setNotificationPreferences,

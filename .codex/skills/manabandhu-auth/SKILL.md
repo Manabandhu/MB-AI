@@ -91,6 +91,7 @@ Owns Sign In, Sign Up, Forgot Password, phone/email login, OTP verification, res
 - AuthKit shows the vector `BrandMark` (`shared/ui/BrandLogo.tsx`); `shared/ui/brandAssets.ts` and the PNG emblem were removed.
 - Design-system pass (2026-10): exact design-system hex values in this module were replaced with `palette.*` references and numeric width checks with `breakpoint.*` tokens (desktop layouts now start at `breakpoint.medium` = 600 instead of 768). Remaining literals are listed in `scripts/design-baseline.json`; clear them during this module's review and run `node scripts/verify-design-system.mjs --update`.
 - `authStore.updateNickname(nickname)` writes `user_metadata.nickname` through `supabase.auth.updateUser`, the same auth-metadata path sign-up uses for `full_name`. It never touches `isLoading`/`status` and throws on failure so callers can show the error.
+- `authStore.updateProfile(fields)` applies metadata responses only to the account that started the update and is still active. It rejects missing or mismatched user data so callers cannot treat a late response as confirmation.
 - Session fixes (2026-10-11):
   - **Reset password:** `ResetPasswordScreen` now checks the `setSession` result. A used or expired link shows "Link expired" with "Request a new link" immediately; previously it only failed after a new password was typed.
   - **`authStore.signOut`:** it rejects when Supabase refuses, leaving the member signed in, and it is the only place that navigates after signing out (to `/welcome`).
