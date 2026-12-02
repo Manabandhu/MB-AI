@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { persistMeta } from '@/lib/queryPersistence';
 import { ListRow } from '@/modules/shared/ui/ListRow';
 import { WidgetFrame } from '@/modules/shared/ui/WidgetFrame';
-import { listEvents } from '../api';
+import { listUpcomingEvents } from '../api';
 
 /** The next three upcoming events. */
 export function EventsHomeWidget() {
   const query = useQuery({
-    queryKey: ['events', 'home-widget'],
-    queryFn: listEvents,
+    queryKey: ['events', 'home-widget', 'upcoming'],
+    queryFn: listUpcomingEvents,
     staleTime: 60_000,
     meta: persistMeta,
   });
