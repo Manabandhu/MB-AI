@@ -98,6 +98,7 @@ Backend services: `RideOfferService`, `RideRequestService`, `RideParticipantServ
 
 - Route files in `frontend/src/app/rides/` are thin wrappers
 - `RidesScreen` uses `useInfiniteQuery` over `listRideOffersPage` (50 per page)
+- A next-page error preserves the loaded list, map and filters, and offers a retry beside the paging notice. Initial query errors use the screen's `ErrorState`.
 - `FeatureScreen` provides adaptive catalog/list layout
 - In `RideOfferRepository`, `searchActive` JPQL query uses explicit `cast(:param as String)` for nullable text parameters (`:origin`, `:destination`, `:genderPreference`) to prevent PostgreSQL type inference as bytea when evaluating `LOWER()`
 
