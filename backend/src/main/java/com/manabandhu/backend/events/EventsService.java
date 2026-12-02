@@ -1,5 +1,6 @@
 package com.manabandhu.backend.events;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,6 +37,12 @@ public class EventsService {
     @Transactional(readOnly = true)
     public Page<Event> findAll(Pageable pageable) {
         return eventRepository.findByStatusOrderByStartAtAsc("published", pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Event> findUpcoming(String q, Pageable pageable) {
+        return eventRepository.searchUpcoming("published", Instant.now(),
+                q == null || q.isBlank() ? "" : q, pageable);
     }
 
     @Transactional(readOnly = true)
