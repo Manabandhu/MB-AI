@@ -8,12 +8,14 @@ Adaptive community platform, governed monorepo. Expo client (phones, tablets, fo
 - Backend: Java 25, Spring Boot 4.1, Spring Security, Data JPA; REST `/api/v1`, GraphQL `/graphql`
 - Data/Auth: Supabase Postgres 17 (Flyway), Supabase Auth
 - Packages: `packages/core`, `packages/design-system`, `packages/api-contracts`
+- Architecture: modular monolith, package-by-feature (`com.manabandhu.backend.<feature>`); authz in services via `Actor`. PostGIS enabled. Flyway V1–V42 in repo (next: V43); V29 exists only in hosted DB (TD-002). No client uses GraphQL (TD-005). Backend tests run on H2, not Postgres (TD-006). See `docs/sdlc/onboarding/architecture-assessment.md`, `docs/sdlc/architecture/tech-debt.md`.
 
 ## Commands
 - Install: `corepack enable && pnpm install`
 - Dev: `pnpm dev:frontend`, `pnpm dev:backend`
 - Lint: `pnpm lint` · Verify all: `pnpm verify` · Test: `pnpm test`
 - Backend tests: `./backend/mvnw -f backend/pom.xml test`
+- Verified locally: `pnpm install --frozen-lockfile`, `pnpm test:packages` (17), `pnpm --filter @manabandhu/frontend test` (128), backend `./backend/mvnw -f backend/pom.xml test` (290, H2, ~2m40s, no Docker needed). `pnpm lint`/`verify` currently fail (BUG-0001). See onboarding/test-baseline.md.
 
 ## Conventions
 See `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`. Any behavioral/contract change must update the matching `.codex/skills/**/SKILL.md` in the same commit (`pnpm verify:skills`). Biome formatting, TS strict.
@@ -22,7 +24,7 @@ See `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`. Any behavioral/contract change must u
 GitHub Actions: backend-ci, frontend-ci, contracts-ci, quality, security-analysis, dependency-review, workflow-validation, deploy-backend, deploy-web, migrate, release-mobile, rollback.
 
 ## Infrastructure
-No IaC, Dockerfile or compose in repo. DB: hosted Supabase Postgres 17 (Flyway, 41 migrations V2-V42, forward-only). Backend/web hosting provider unknown: deploy and rollback run opaque `BACKEND_DEPLOY_COMMAND` / `WEB_DEPLOY_COMMAND` / `ROLLBACK_COMMAND` GitHub Environment secrets (TODO: confirm provider). Mobile via EAS profiles development/staging/production. Details: `docs/sdlc/onboarding/devops-baseline.md`.
+No IaC, Dockerfile or compose in repo. DB: hosted Supabase Postgres 17 (Flyway, 41 migration files V1-V42 with V29 only in the hosted DB, forward-only). Shared by local, sandbox and deployed backend (TD-001). Server-side integrations: Supabase Admin/Storage (service-role key), Google Maps web services, Expo Push, GitHub Actions dispatch. Backend/web hosting provider unknown: deploy and rollback run opaque `BACKEND_DEPLOY_COMMAND` / `WEB_DEPLOY_COMMAND` / `ROLLBACK_COMMAND` GitHub Environment secrets (TODO: confirm provider). Mobile via EAS profiles development/staging/production. Details: `docs/sdlc/onboarding/devops-baseline.md`.
 
 ## Environments
 | Env | URL | Account/region | Deploy mechanism | Approval |
