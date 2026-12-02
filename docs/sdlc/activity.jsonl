@@ -19,3 +19,5 @@
 {"ts":"2026-12-01T22:02:08Z","actor":"delivery-lead","type":"status","title":"devops-engineer working","data":{"agent":"devops-engineer","state":"working","now":"Baselining build and CI/CD","story":"—"}}
 {"ts":"2026-12-01T22:03:59Z","actor":"devops-engineer","type":"onboarding","title":"Delivery baseline: GitHub Actions, secret-command deploys, shared Supabase, no rollback verification or observability","ref":"docs/sdlc/onboarding/devops-baseline.md","data":{"area":"delivery"}}
 {"ts":"2026-12-01T22:03:59Z","actor":"delivery-lead","type":"status","title":"devops-engineer done","data":{"agent":"devops-engineer","state":"done","now":"Delivery baseline written","story":"—"}}
+{"ts":"2026-12-02T03:22:31Z","actor":"delivery-lead","type":"user_input","title":"Base branch claude-sdlc","data":{"summary":"Team works on branch claude-sdlc (from main); only new team work merges there; push claude-sdlc to origin after merges; old claude/* branches untouched"}}
+{"ts":"2026-12-02T03:22:31Z","actor":"delivery-lead","type":"decision","title":"D-001 Base branch claude-sdlc, pushed","data":{"id":"D-001","by":"user"}}

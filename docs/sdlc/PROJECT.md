@@ -38,11 +38,12 @@ Actuator health (liveness/readiness) + info + metrics; public `GET /api/v1/healt
 Secrets scanner `pnpm verify:secrets`. Supabase Auth. No real PII in artifacts. Shared Supabase project is never written to without user approval.
 
 ## Change management
-Feature branches `feature/<slug>`, `--no-ff` merges locally into `main`.
+Base branch for the AI team: `claude-sdlc` (branched from `main` on 2026-12-01; user decision). Feature branches `feature/<slug>` are cut from and `--no-ff` merged into `claude-sdlc`, which is pushed to origin. Older claude/* branches are not merged. `main` is never pushed by the team.
 
 ## Autonomy
 level: full
-auto_push: none
+auto_push: all   # base branch is claude-sdlc; push it after each merge. main is never pushed.
+base_branch: claude-sdlc
 deploy_targets: local
 
 ## Team settings
@@ -55,4 +56,4 @@ deploy_targets: local
 See `docs/sdlc/budget.json` (no limit, report only).
 
 ## Team rules
-- Work only in the local clone; nothing pushed to GitHub, no remote deploys, no writes to the shared Supabase project without explicit user approval.
+- Only `claude-sdlc` is pushed to GitHub (user-approved 2026-12-01); nothing else pushed, no remote deploys, no writes to the shared Supabase project without explicit user approval.
