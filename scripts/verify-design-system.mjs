@@ -3,8 +3,9 @@
 // shared/ui. Run with --update after cleaning a module to lock in the lower counts (never to raise them).
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const modulesDir = join(root, 'frontend/src/modules');
 const baselinePath = join(root, 'scripts/design-baseline.json');
 
