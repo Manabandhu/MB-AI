@@ -1,4 +1,4 @@
-import { formatTime } from '@manabandhu/core';
+import { ApiError, formatTime } from '@manabandhu/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,6 +23,11 @@ import {
   participantLabel,
   withoutDeliveredPending,
 } from '@/modules/chat/utils/chatFormat';
+import {
+  conversationQueryKey,
+  isConversationUnavailable,
+  retryConversationQuery,
+} from '@/modules/chat/utils/conversationQueries';
 import { latestServerMessageId } from '@/modules/chat/utils/readState';
 import { AppText } from '@/modules/shared/ui/AppText';
 import { BackButton } from '@/modules/shared/ui/BackButton';
@@ -40,6 +45,16 @@ const timeOf = (iso: string) => formatTime(iso) ?? '';
 
 const byCreatedAt = (a: Message, b: Message) => Date.parse(a.createdAt) - Date.parse(b.createdAt);
 
+function canKeepConversation(error: unknown): boolean {
+  if (error == null) return true;
+  return (
+    !(error instanceof ApiError) ||
+    error.status === 408 ||
+    error.status === 429 ||
+    error.status >= 500
+  );
+}
+
 /**
  * One conversation. Stored and live messages are merged by id; your own unsent messages stay in a separate pending
  * list until the server returns them, so a failed send is shown as "Not sent" with Retry, never as delivered.
@@ -47,29 +62,69 @@ const byCreatedAt = (a: Message, b: Message) => Date.parse(a.createdAt) - Date.p
  * Ride chats (type RIDE_TEMP) say that they are purged 2 hours after the ride is completed, which the backend does.
  */
 export default function ConversationScreen() {
-  const queryClient = useQueryClient();
-  const currentUserId = useAuthStore((state) => state.user?.id);
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
+  const currentUserId = useAuthStore((state) => state.user?.id);
+
+  if (!conversationId) {
+    return (
+      <Screen>
+        <BackButton fallback="/chat" />
+        <ErrorState
+          title="Conversation not found"
+          body="No conversation was specified."
+          retryLabel="Back to chats"
+          onRetry={() => router.replace('/chat' as Href)}
+          actionIcon={null}
+        />
+      </Screen>
+    );
+  }
+
+  if (!currentUserId) return null;
+
+  // A reused route must start with fresh local message and draft state for a different chat or account.
+  return (
+    <ConversationContent
+      key={`${currentUserId}:${conversationId}`}
+      conversationId={conversationId}
+      currentUserId={currentUserId}
+    />
+  );
+}
+
+function ConversationContent({
+  conversationId,
+  currentUserId,
+}: {
+  conversationId: string;
+  currentUserId: string;
+}) {
+  const queryClient = useQueryClient();
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const scrollRef = useRef<ScrollView>(null);
 
   const conversation = useQuery({
-    queryKey: ['chat', 'conversation', conversationId],
+    queryKey: conversationQueryKey('conversation', conversationId, currentUserId),
+    retry: retryConversationQuery,
     queryFn: () => getConversation(conversationId),
-    enabled: !!conversationId,
   });
   const participants = useQuery({
-    queryKey: ['chat', 'participants', conversationId],
+    queryKey: conversationQueryKey('participants', conversationId, currentUserId),
+    retry: retryConversationQuery,
     queryFn: () => getParticipants(conversationId),
-    enabled: !!conversationId,
   });
   const serverMessages = useQuery({
-    queryKey: ['chat', 'messages', conversationId],
+    queryKey: conversationQueryKey('messages', conversationId, currentUserId),
+    retry: retryConversationQuery,
     queryFn: () => listMessages(conversationId),
-    enabled: !!conversationId,
   });
+
+  const unavailable = [conversation.error, participants.error, serverMessages.error].some(
+    isConversationUnavailable,
+    retryConversationQuery,
+  );
 
   const mergeMessages = useCallback((incoming: Message[]) => {
     setMessages((prev) => {
@@ -91,11 +146,14 @@ export default function ConversationScreen() {
     },
     [mergeMessages, queryClient, currentUserId],
   );
-  const { typingNames, sendTypingEvent } = useRealtimeChat(conversationId, handleIncoming);
+  const { typingNames, sendTypingEvent } = useRealtimeChat(
+    unavailable ? undefined : conversationId,
+    handleIncoming,
+  );
 
   // Read receipt for the newest stored message, on open and whenever new messages arrive while focused.
   const latestMessageId = useMemo(() => latestServerMessageId(messages), [messages]);
-  useMarkConversationRead(conversationId, latestMessageId);
+  useMarkConversationRead(unavailable ? undefined : conversationId, latestMessageId);
 
   const deliver = useCallback(
     async (item: PendingMessage) => {
@@ -136,32 +194,31 @@ export default function ConversationScreen() {
     return (userId: string) => participantLabel(map.get(userId) ?? { userId }, currentUserId);
   }, [participants.data, currentUserId]);
 
-  if (!conversationId) {
-    return (
-      <Screen>
-        <BackButton fallback="/chat" />
-        <ErrorState
-          title="Conversation not found"
-          body="No conversation was specified."
-          retryLabel="Back to chats"
-          onRetry={() => router.replace('/chat' as Href)}
-        />
-      </Screen>
-    );
-  }
+  const hasLoadError = unavailable || conversation.isError || serverMessages.isError;
+  const canRefresh =
+    !unavailable &&
+    canKeepConversation(conversation.error) &&
+    canKeepConversation(serverMessages.error);
+  const keepContent = canRefresh && conversation.data != null && serverMessages.data != null;
+  const retry = () => {
+    void conversation.refetch();
+    void serverMessages.refetch();
+  };
 
-  if (conversation.isError || serverMessages.isError) {
+  if (hasLoadError && !keepContent) {
     return (
       <Screen>
         <BackButton fallback="/chat" />
         <ErrorState
-          title="Unable to load conversation"
-          body="It may have been removed, or you are no longer a member. Check your connection and try again."
-          retryLabel="Retry"
-          onRetry={() => {
-            conversation.refetch();
-            serverMessages.refetch();
-          }}
+          title={canRefresh ? 'Unable to load conversation' : 'Conversation not available'}
+          body={
+            canRefresh
+              ? 'Check your connection and try again.'
+              : 'It may have been removed, or you are no longer a member.'
+          }
+          retryLabel={canRefresh ? 'Retry' : 'Back to chats'}
+          actionIcon={canRefresh ? 'refresh' : null}
+          onRetry={canRefresh ? retry : () => router.replace('/chat' as Href)}
         />
       </Screen>
     );
@@ -171,6 +228,7 @@ export default function ConversationScreen() {
   const memberCount = participants.data?.length;
   const isGroup = (memberCount ?? 0) > 2;
   const loading = conversation.isLoading || serverMessages.isLoading;
+  const isRideChat = String(conversation.data?.type ?? '').toUpperCase() === 'RIDE_TEMP';
 
   const header = (
     <XStack alignItems="center" gap="$x2">
@@ -207,14 +265,28 @@ export default function ConversationScreen() {
       }
       header={header}
       notices={
-        // Real: RideChatPurgeScheduler deletes RIDE_TEMP chats 2 hours after the driver completes the ride.
-        String(conversation.data?.type ?? '').toUpperCase() === 'RIDE_TEMP' ? (
-          <Card padding="$x3" variant="filled">
-            <AppText variant="caption">
-              Ride chat: this conversation is deleted 2 hours after the driver marks the ride
-              completed.
-            </AppText>
-          </Card>
+        hasLoadError || isRideChat ? (
+          <>
+            {hasLoadError ? (
+              <ErrorState
+                actionIcon="refresh"
+                body="You can still read loaded messages and keep writing your draft."
+                compact
+                onRetry={conversation.isFetching || serverMessages.isFetching ? undefined : retry}
+                retryLabel="Retry"
+                title="Could not refresh conversation"
+              />
+            ) : null}
+            {/* RideChatPurgeScheduler removes these chats 2 hours after ride completion. */}
+            {isRideChat ? (
+              <Card padding="$x3" variant="filled">
+                <AppText variant="caption">
+                  Ride chat: this conversation is deleted 2 hours after the driver marks the ride
+                  completed.
+                </AppText>
+              </Card>
+            ) : null}
+          </>
         ) : null
       }
       scrollRef={scrollRef}

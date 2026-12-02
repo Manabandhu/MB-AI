@@ -13,6 +13,11 @@ import {
   participantLabel,
   roleLabel,
 } from '@/modules/chat/utils/chatFormat';
+import {
+  conversationQueryKey,
+  isConversationUnavailable,
+  retryConversationQuery,
+} from '@/modules/chat/utils/conversationQueries';
 import { ReportSheet } from '@/modules/safety';
 import { AppButton } from '@/modules/shared/ui/AppButton';
 import { AppText } from '@/modules/shared/ui/AppText';
@@ -36,22 +41,40 @@ type ReportTarget = { id: string; type: 'user' | 'conversation'; label: string }
 export default function ConversationInfoScreen() {
   const currentUserId = useAuthStore((state) => state.user?.id);
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
+  if (!conversationId || !currentUserId) return null;
+
+  return (
+    <ConversationInfo
+      key={`${currentUserId}:${conversationId}`}
+      conversationId={conversationId}
+      currentUserId={currentUserId}
+    />
+  );
+}
+
+function ConversationInfo({
+  conversationId,
+  currentUserId,
+}: {
+  conversationId: string;
+  currentUserId: string;
+}) {
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
   const conversation = useQuery({
-    queryKey: ['chat', 'conversation', conversationId],
+    queryKey: conversationQueryKey('conversation', conversationId, currentUserId),
+    retry: retryConversationQuery,
     queryFn: () => getConversation(conversationId),
-    enabled: !!conversationId,
   });
   const participants = useQuery({
-    queryKey: ['chat', 'participants', conversationId],
+    queryKey: conversationQueryKey('participants', conversationId, currentUserId),
+    retry: retryConversationQuery,
     queryFn: () => getParticipants(conversationId),
-    enabled: !!conversationId,
   });
   const messages = useQuery({
-    queryKey: ['chat', 'messages', conversationId],
+    queryKey: conversationQueryKey('messages', conversationId, currentUserId),
+    retry: retryConversationQuery,
     queryFn: () => listMessages(conversationId),
-    enabled: !!conversationId,
   });
 
   const refresh = () => {
@@ -62,6 +85,23 @@ export default function ConversationInfoScreen() {
   const header = (
     <ScreenHeader back={{ fallback: `/chat/${conversationId}` as Href }} title="Details" />
   );
+
+  const unavailable = [conversation.error, participants.error, messages.error].some(
+    isConversationUnavailable,
+    retryConversationQuery,
+  );
+
+  if (unavailable) {
+    return (
+      <Screen>
+        <ScreenHeader back={{ fallback: '/chat' }} title="Details" />
+        <ErrorState
+          body="It may have been removed, or you are no longer a member."
+          title="Conversation not available"
+        />
+      </Screen>
+    );
+  }
 
   if (conversation.isLoading || participants.isLoading) {
     return (
