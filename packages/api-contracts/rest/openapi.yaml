@@ -1662,7 +1662,7 @@ paths:
     post:
       operationId: reviewReport
       summary: Review report
-      description: Admin only. Records the caller as reviewer and stamps reviewedAt.
+      description: Admin only. Records the caller as reviewer and stamps reviewedAt. Reopening requires no other open report from the same reporter for this listing.
       parameters:
         - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: status, in: query, required: true, schema: { $ref: '#/components/schemas/RoomReportStatus' } }
@@ -1677,6 +1677,11 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/ModeratorRequired' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Another open report exists for the same reporter and listing
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /rooms/admin/listings/{listingId}/moderate:
     post:
       operationId: moderateRoomListing
