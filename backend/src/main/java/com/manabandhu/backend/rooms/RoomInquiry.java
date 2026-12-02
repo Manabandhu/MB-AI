@@ -60,7 +60,7 @@ public class RoomInquiry {
         this.hostId = hostId;
         this.conversationId = conversationId;
         this.moveInDate = moveInDate;
-        this.stayDurationMonths = stayDurationMonths != null ? stayDurationMonths : 6;
+        this.stayDurationMonths = stayDurationMonths;
         this.dietaryLifestyle = dietaryLifestyle;
         this.introMessage = introMessage;
         this.status = "PENDING";

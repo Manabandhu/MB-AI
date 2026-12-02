@@ -46,6 +46,7 @@ class RoomRequestConcurrencyTest {
 
     @Autowired RoomListingRepository listings;
     @Autowired RoomBookingRepository bookings;
+    @Autowired RoomInquiryRepository inquiries;
     @Autowired RoomBookingService bookingService;
     @Autowired RoomInquiryService inquiryService;
     @Autowired PlatformTransactionManager transactionManager;
@@ -79,6 +80,8 @@ class RoomRequestConcurrencyTest {
         assertThat(result.first().inquiryId()).isNotNull();
         assertThat(result.first().conversationId()).isNotNull();
         assertThat(result.second()).isEqualTo(result.first());
+        assertThat(inquiries.findById(result.first().inquiryId()))
+                .hasValueSatisfying(inquiry -> assertThat(inquiry.getStayDurationMonths()).isNull());
         verify(notifications).publish(eq(host), eq(guest), eq(Notification.NotificationType.ROOM),
                 anyString(), anyString(), eq("/chat/" + result.first().conversationId()));
     }

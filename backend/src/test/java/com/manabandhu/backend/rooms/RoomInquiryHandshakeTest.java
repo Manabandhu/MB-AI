@@ -2,6 +2,7 @@ package com.manabandhu.backend.rooms;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -13,7 +14,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 
 import com.manabandhu.backend.auth.Actor;
 import com.manabandhu.backend.chat.ContactOwnerService;
@@ -49,8 +52,9 @@ class RoomInquiryHandshakeTest {
                 new ContactOwnerService(conversationService, participantService, messageService, notifications));
     }
 
-    @Test
-    void inquireRoomCreatesChatAndInquiry() {
+    @ParameterizedTest
+    @CsvSource({", Flexible", "3, 3 months"})
+    void inquireRoomCreatesChatAndInquiry(Integer stayDurationMonths, String expectedStay) {
         var roomId = UUID.randomUUID();
         var hostId = UUID.randomUUID();
         var senderId = UUID.randomUUID();
@@ -73,7 +77,7 @@ class RoomInquiryHandshakeTest {
 
         var input = new RoomInquiryInput(
                 LocalDate.now().plusDays(7),
-                6,
+                stayDurationMonths,
                 "PURE_VEG",
                 "Hi, I am interested in this room!"
         );
@@ -84,7 +88,11 @@ class RoomInquiryHandshakeTest {
         assertThat(body.conversationId()).isEqualTo(convId);
 
         verify(participantService).add(convId, hostId, ConversationParticipant.ParticipantRole.MEMBER);
-        verify(inquiryRepository).save(any(RoomInquiry.class));
+        var savedInquiry = ArgumentCaptor.forClass(RoomInquiry.class);
+        verify(inquiryRepository).save(savedInquiry.capture());
+        assertThat(savedInquiry.getValue().getStayDurationMonths()).isEqualTo(stayDurationMonths);
+        verify(messageService).send(eq(convId), eq(senderId), contains("Stay Duration: " + expectedStay),
+                eq(Message.MessageType.TEXT));
         verify(notifications).publish(eq(hostId), eq(senderId), eq(Notification.NotificationType.ROOM), any(), any(),
                 eq("/chat/" + convId));
     }
