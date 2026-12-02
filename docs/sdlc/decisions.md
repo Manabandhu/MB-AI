@@ -44,3 +44,7 @@ Questions from `onboarding/product-brief.md` (PQ-#) and `onboarding/as-is-featur
 | D-016 | 2026-12-01 | user | User will create a paid Supabase staging project (resolves D-051 = yes); team waits for its connection settings, shared privately, before any staging work | User choice |
 | D-017 | 2026-12-01 | user | AI assistant stays hidden for the beta (U-01 = defer); S-027 stays parked | User choice |
 | D-018 | 2026-12-01 | user | Analytics: opt-in, aggregate counts only, no immigration or location detail (U-06 = b); S-028 unblocked within that scope | User choice |
+| D-019 | 2026-12-02 | user | Approve TD-001's deny-only additions to the repo's `.claude/settings.json` (hosted-DB access); any other diff to that file is rejected | User approval |
+| D-020 | 2026-12-02 | user | Team may push short-lived `feature/*` and `ci-probe/*` branches for CI-only checks (never merged directly; `main` never pushed) | User approval |
+| D-021 | 2026-12-02 | user | Install the v4 status line in this project (settings.local.json, not committed) | User approval |
+| D-022 | 2026-12-02 | user | Team schedule confirmed: America/Chicago, Mon–Fri 09:00–18:00 | User confirmation |

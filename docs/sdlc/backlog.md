@@ -1,5 +1,5 @@
 # Product backlog
-Product: ManaBandhu (MB-AI)    Last updated: 2026-12-01 (sprint 1 planned; user decisions D-015..D-018 applied)    Owner: product-owner
+Product: ManaBandhu (MB-AI)    Last updated: 2026-12-02 (BUG-0001/0002 accepted and done; TD-024, TD-025 added; TD-022 narrowed)    Owner: product-owner
 
 Sources: `onboarding/product-brief.md`, `onboarding/as-is-features.md` (F#, OQ-#), `architecture/tech-debt.md` (TD-#), `onboarding/security-baseline.md` (SEC-#), `onboarding/test-baseline.md`, `onboarding/devops-baseline.md`, `bugs/`, `decisions.md` (D-#).
 Consistent with the solution architect's decisions: D-050 local stack is the dev default (ADR-0009), D-052 GraphQL frozen then retired (ADR-0008), D-053 V29 repo-side plan, D-054 Postgres tests via `PG_TEST_URL` (ADR-0010), D-055 i18n ratchet, D-056 in-process rate limiter (ADR-0011), D-057 least-privilege roles (ADR-0012). Technical "how" lives there; this file says what and why.
@@ -17,7 +17,7 @@ A newcomer to a US diaspora metro can find a trusted room and a ride, talk to th
 ## Epics
 | Epic | Outcome | Stories |
 |---|---|---|
-| E0 Safe local delivery | Any team member can build, verify and test locally and in CI without touching the hosted DB | BUG-0001, BUG-0002, TD-001, TD-003, TD-006, TD-002 (repo side) |
+| E0 Safe local delivery | Any team member can build, verify and test locally and in CI without touching the hosted DB | BUG-0001 (done), BUG-0002 (done), TD-001, TD-025, TD-003, TD-006, TD-002 (repo side), TD-024 |
 | E1 Security hardening | API resists abuse and runs with least privilege | TD-009, TD-021, TD-005, TD-010, TD-022, TD-015, TD-023 |
 | E2 Beta slice: newcomer housing + rides | Rooms, rides, chat, expenses feel complete and honest for a newcomer | S-001, S-002, S-003, S-010, S-011, S-012, S-013, TD-018 |
 | E3 Trust and safety (beta gate) | Admins can act on bad content/users; members can protect themselves | S-004, S-005, S-006, S-007, S-008, S-009 |
@@ -28,8 +28,9 @@ A newcomer to a US diaspora metro can find a trusted room and a ride, talk to th
 ## Stories
 | ID | Title | Epic | Type | Area | Code status | Priority | Size | Depends on | Pair? | UI? | Why / evidence | Wave | Sprint |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| BUG-0001 | `pnpm lint`/`verify` green: format `authz-smoke.mjs` | E0 | bug | tooling | todo | P1 | S | — | no | no | P1: verify is the CI quality gate and every story's DoD; fails today (`bugs/BUG-0001.md`) | A | Sprint 1 |
-| BUG-0002 | `verify:design` works in paths with spaces | E0 | bug | tooling | todo | P1 | S | — | no | no | P1: breaks verify on this team's checkout (`scripts/verify-design-system.mjs:7`) | A | Sprint 1 |
+| BUG-0001 | `pnpm lint`/`verify` green: format `authz-smoke.mjs` | E0 | bug | tooling | done | P1 | S | — | no | no | **Done 2026-12-02** (G5 accepted; commit `5cf6819`; shipped with BUG-0002 as one S story `stories/bug-0001-0002-verify-green.md`) | A | Sprint 1 |
+| BUG-0002 | `verify:design` works in paths with spaces | E0 | bug | tooling | done | P1 | S | — | no | no | **Done 2026-12-02** (G5 accepted; commit `1e57d70`). Follow-up guard = TD-024 | A | Sprint 1 |
+| TD-025 | Remove `start-supabase.sh --migrate` (no laptop/sandbox migrations of the hosted DB) | E0 | tech-debt | devops | todo | P1 | S | TD-001 | yes | no | P1: a laptop or sandbox can still apply Flyway migrations to the shared hosted DB (`start-supabase.sh` lines 5–7, 23), against ADR-0009/ADR-0012 and CLAUDE.md. The approved TD-001 design puts this out of scope (02-design R4), so it is **not bundled**: it goes straight after TD-001 (same files and reviewers). Sprint 1 stretch, using the 1 S freed because BUG-0001+0002 shipped as one S; otherwise first in Sprint 2 | A | Sprint 1 (stretch) |
 | TD-001 | Offline local stack is the default dev path (local half) | E0 | tech-debt | devops/backend | partial | P1 | M | — | yes | no | P1: today `pnpm dev:backend` reads/writes the shared hosted DB (`scripts/dev-backend.mjs:40`). `scripts/local-dev/start.sh` exists but is optional. Staging-project half is U-03 (staging project approved, D-016; waits for settings). Per D-015 the full local stack is verified end-to-end in CI only (via TD-006) | A | Sprint 1 |
 | TD-003 | Remove hosted-project defaults; fail startup when unset (SEC-009) | E0 | tech-debt | backend | todo | P1 | S | TD-001 | yes | no | P1: a misconfigured local run silently trusts production tokens/URL (`application.yml` defaults) | A | Sprint 1 (stretch) |
 | TD-006 | Postgres + Flyway + authz-smoke job in CI | E0 | tech-debt | ci/backend | todo | P1 | M | BUG-0001, TD-001 | yes | no | P1: migrations, RLS, PostGIS, `validate` never run anywhere; unblocks every schema story (TD-021, S-002, S-005). D-015: Postgres tests run in GitHub CI only; locally only skip/fail-fast paths. CI push trigger is `main` only today — must add `claude-sdlc` | A | Sprint 1 |
@@ -37,7 +38,7 @@ A newcomer to a US diaspora metro can find a trusted room and a ride, talk to th
 | TD-021 | Least-privilege DB role for the API; DDL stays with migration role (SEC-007) | E1 | tech-debt | backend/db | todo | P1 | M | TD-001, TD-006 | yes | no | P1: every API bug is a full-DB bug today. Scope = local stack + CI + migration/docs. Applying on hosted DB is U-05 (USER-ONLY) | B | — |
 | TD-005 | Freeze GraphQL: ADR-0008, no new ops, depth/complexity limits | E1 | tech-debt | backend | partial | P2 | S | — | no | no | No client uses GraphQL; unlimited query depth is an abuse vector (SEC-006). Architect owns the ADR | B | — |
 | TD-010 | Empty CORS default; LAN/`exp://` patterns only in local env (SEC-008) | E1 | tech-debt | backend | todo | P2 | S | TD-001 | no | no | Prod inherits permissive dev origins | B | — |
-| TD-022 | Confirm/lock who may call `POST /api/v1/notifications` | E1 | tech-debt | backend | partial | P2 | S | — | yes | no | Endpoint has no UI caller (as-is F16); must not let a member notify arbitrary users before beta | B | — |
+| TD-022 | Regression-test the admin-only guard on `POST /api/v1/notifications` | E1 | tech-debt | backend | partial | P2 | S | — | yes | no | Code guard already exists (`NotificationsController.create`: `actor.requireAdmin()`, self-targeted). Missing: member → 403 test, `authz-smoke.mjs` check, OpenAPI admin-only note (tech-debt.md TD-022). Endpoint kept | B | — |
 | TD-015 | Bounded DB reads (Pageable/Limit instead of in-memory caps) | E1 | tech-debt | backend | todo | P3 | S | — | no | no | `findAll()` in immigration/nearby services; REVIEW.md rule 15 | C | — |
 | TD-023 | SHA-pin Actions and Flyway image; `persist-credentials: false` (SEC-010) | E1 | tech-debt | ci | todo | P3 | S | — | no | no | Supply-chain hygiene | D | — |
 | S-001 | Beta module flags: show only beta modules; hide placeholders | E2 | feature | foundation | todo | P2 | M | — | no | yes | D-004. Hides out-of-beta modules and honest-but-empty screens (`SavedJobsScreen`, immigration saved/Q&A, assistant) from tabs, Home, Explore, Search, Saved | C | — |
@@ -79,16 +80,17 @@ A newcomer to a US diaspora metro can find a trusted room and a ride, talk to th
 | S-026 | Rides: "my ratings" view | E5 | feature | rides | partial | P4 | S | — | no | yes | `/my-ratings` has no UI (as-is F29) | — | — |
 | S-027 | AI assistant answers with a model and citations | E6 | feature | assistant | partial | P4 | L | U-01 | yes | yes | **Parked** (D-017: hidden for beta; U-01 deferred by user). Hidden via S-001 | — | — |
 | S-028 | Privacy-safe product analytics for success metrics (opt-in, aggregate) | E6 | feature | analytics | todo | P3 | M | — | yes | no | Unblocked by D-018 within scope: opt-in, aggregate counts only, no immigration/location detail. After E0/E1 | D | — |
+| TD-024 | Guard against `URL.pathname` file-path bugs in scripts; verify runs from a path with spaces | E0 | tech-debt | tooling | todo | P3 | S | — | no | no | Follow-up from BUG-0002 code review CR-1. No remaining offenders today, so low risk; cheap insurance for the CI gate | D | — |
 | TD-002 | Repo side: no-op V29 placeholder; drop Flyway `*:missing` (SEC-011) | E0 | tech-debt | db | todo | P2 | S | TD-006 | yes | no | D-053: safe to merge to `claude-sdlc` (local only); makes drift fail fast. **Hosted rollout Blocked: USER-ONLY** (U-05: read hosted V29 row, approve `flyway repair`); must not be deployed before that | B | — |
 | TD-019 | Versioned deploy steps, Dockerfile, post-deploy health check | E6 | tech-debt | devops | todo | P2 | L | U-07 | yes | no | **Blocked: USER-ONLY** — hosting provider/cost unknown. `deploy_targets: local` for now | — | — |
 
 ### Suggested waves (capacity 6 S-eq per sprint)
 | Wave | Theme | Items | Size |
 |---|---|---|---|
-| A | Safe and testable locally | BUG-0001, BUG-0002, TD-001, TD-003, TD-006 | 7 (TD-003 may slip to B) |
+| A | Safe and testable locally | BUG-0001 + BUG-0002 (done, 1), TD-001, TD-025, TD-006, TD-003 | 7 (TD-025 then TD-003 may slip to B) |
 | B | Hardening + regression net | TD-009, TD-021, TD-002 (repo), TD-005, TD-010, TD-022, TD-013 | 10 |
 | C | Beta slice + moderation gate | S-001, S-002, S-003, S-004, S-005, S-006, S-007, S-008, TD-018, TD-007, TD-004 | ~22 (≈ 4 sprints) |
-| D | Public-beta polish | S-009..S-015, TD-011, TD-012, TD-015, TD-016, TD-008, TD-023 | ~16 |
+| D | Public-beta polish | S-009..S-015, TD-011, TD-012, TD-015, TD-016, TD-008, TD-023, TD-024 | ~17 |
 | E | Unlock more modules | S-016, S-017, S-018 | 5 |
 
 ## Acceptance-criteria sketches (analyst expands these in 01-requirements.md)
@@ -104,7 +106,9 @@ A newcomer to a US diaspora metro can find a trusted room and a ride, talk to th
 | TD-005 | Per D-052: ADR-0008 copied to `docs/architecture/decisions/`; no new ops; root fields `@deprecated`; depth 8 / complexity 200 enforced (test rejects over-limit query); `GRAPHQL_ENABLED` flag; request counter; skill updated. Retirement needs user traffic check |
 | TD-002 | Per D-053: no-op V29 placeholder; `*:missing` removed from `application.yml` and `migrate.yml`; TD-006 job proves a fresh DB migrates; story notes "do not deploy before U-05" |
 | TD-010 | Default CORS patterns empty; local `.env.example` documents dev patterns |
-| TD-022 | Only system/admin callers can create notifications for other users, or endpoint removed; service test + smoke check |
+| TD-022 | (Narrowed 2026-12-02; code guard already exists) Test proves a member gets 403 on `POST /api/v1/notifications`; `authz-smoke.mjs` has the same check; OpenAPI marks the operation admin-only |
+| TD-024 | Check fails when `scripts/**` or `packages/*/scripts/**` uses `new URL(…).pathname` / `import.meta.url).pathname` as a file path (must use `fileURLToPath`); `pnpm verify` runs from a checkout path containing a space (CI job or test) |
+| TD-025 | `start-supabase.sh` has no `--migrate` flag or Flyway branch; always runs with `SPRING_FLYWAY_ENABLED=false`; `--migrate` prints a "removed — migrations run only via the `migrate` workflow" message and exits non-zero; `--no-migrate` still accepted as a no-op; CLAUDE.md, README and `manabandhu-deployments` skill updated |
 | S-001 | One config lists beta modules (D-004); hidden modules absent from tabs, Home widgets, Explore, Search, Saved; a deep link to a hidden route shows an honest "not part of this beta" screen with a way back; `verify:screens` still passes; admin can still see everything |
 | S-002 | Member edits display name (2–40 chars), photo, languages; validation errors shown; changes visible on next load; `PATCH /me` in OpenAPI; owner-only (service test + smoke) |
 | S-003 | Ride members, room inquiries and chat headers show display name + photo; never email/phone/IDs; falls back to a neutral label if unset; public views keep approximate-location rules |

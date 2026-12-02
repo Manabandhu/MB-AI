@@ -45,7 +45,7 @@ Base branch for the AI team: `claude-sdlc` (branched from `main` on 2026-12-01; 
 
 ## Autonomy
 level: full
-auto_push: all   # base branch is claude-sdlc; push it after each merge. main is never pushed.
+auto_push: all   # push claude-sdlc after each merge; feature/* and ci-probe/* may be pushed for CI-only checks (D-020). main is never pushed.
 base_branch: claude-sdlc
 deploy_targets: local
 
@@ -57,7 +57,7 @@ deploy_targets: local
 - wip_limit: 2
 - integration_branch: claude-sdlc   # user decision D-001; no develop branch
 - auto_deploy_envs: none
-- schedule: docs/sdlc/schedule.json (America/Chicago, Mon–Fri 09:00–18:00; timezone inferred from the user's usage-limit resets — TODO confirm)
+- schedule: docs/sdlc/schedule.json (America/Chicago, Mon–Fri 09:00–18:00; confirmed by user, D-022)
 
 ## Budget
 See `docs/sdlc/budget.json` (no limit, report only).
