@@ -154,3 +154,6 @@
 {"ts":"2026-12-02T15:59:46Z","actor":"product-owner","type":"story","story":"TD-025","title":"Remove start-supabase.sh --migrate","data":{"status":"todo","size":"S"}}
 {"ts":"2026-12-02T15:59:46Z","actor":"product-owner","type":"story","story":"TD-024","title":"Guard against URL.pathname file-path bugs in scripts","data":{"status":"backlog","size":"S"}}
 {"ts":"2026-12-02T15:59:46Z","actor":"delivery-lead","type":"status","title":"product-owner done","data":{"agent":"product-owner","state":"done","now":"Verify-green accepted","story":"BUG-0001"}}
+{"ts":"2026-12-02T16:01:03Z","actor":"delivery-lead","type":"merge","title":"merge: BUG-0001+BUG-0002 pnpm verify green","data":{"branch":"feature/bug-0001-0002-verify-green","into":"claude-sdlc","sha":"572bceb"}}
+{"ts":"2026-12-02T16:01:03Z","actor":"delivery-lead","type":"story","story":"BUG-0001","title":"pnpm verify green","data":{"status":"done","size":"S"}}
+{"ts":"2026-12-02T16:01:03Z","actor":"delivery-lead","type":"story","story":"BUG-0002","title":"verify:design works in paths with spaces","data":{"status":"done","size":"S"}}

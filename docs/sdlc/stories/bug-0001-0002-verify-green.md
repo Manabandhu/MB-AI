@@ -118,3 +118,9 @@ Follow-ups added to backlog.md: TD-024 (regression guard for `URL.pathname` path
 - 2026-12-02 — testing — qa-engineer (PASS)
 - 2026-12-02 — accepted (G5) — product-owner
 
+- 2026-12-02 — done — merged into claude-sdlc (572bceb) by delivery-lead
+
+### Summary
+Shipped: `pnpm lint`/`pnpm verify` pass again (Biome formatting of `scripts/local-dev/authz-smoke.mjs`), and `verify:design` resolves the repo root with `fileURLToPath` so it works from paths containing spaces. Evidence: on the merge commit `pnpm verify`, package (17), frontend (128) and backend (290, H2) tests all pass. Follow-ups: TD-024 (automated guard against `URL.pathname` file-path bugs).
+
+PR description: *Restore the quality gate — format authz-smoke.mjs (BUG-0001) and fix verify:design on paths with spaces via fileURLToPath (BUG-0002). No behaviour change; verify and all unit tests green.*
