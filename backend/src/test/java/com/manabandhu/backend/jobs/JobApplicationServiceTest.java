@@ -33,6 +33,7 @@ class JobApplicationServiceTest {
     void setUp() {
         posting = new JobPosting(employerId, null, "SWE", "Acme", "Irving", "d", "FULL_TIME", false, null, null, null, "open");
         lenient().when(postings.findById(posting.id)).thenReturn(Optional.of(posting));
+        lenient().when(postings.findByIdForUpdate(posting.id)).thenReturn(Optional.of(posting));
         lenient().when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
