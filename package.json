@@ -27,7 +27,7 @@
     "verify:design": "node scripts/verify-design-system.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.4",
-    "sharp": "0.35.5"
+    "@biomejs/biome": "2.6.9",
+    "sharp": "0.35.6"
   }
 }
