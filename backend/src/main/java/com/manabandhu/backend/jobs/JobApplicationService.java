@@ -54,7 +54,9 @@ public class JobApplicationService {
     /** One live application per person and job, only while the job is open, never on your own posting. */
     @Transactional
     public JobApplication create(UUID jobId, UUID applicantId, String coverLetter, String resumeUrl) {
-        var posting = requirePosting(jobId);
+        // Hold the posting lock through the existing-application check and insert.
+        var posting = postingRepository.findByIdForUpdate(jobId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job posting not found"));
         if (!"open".equalsIgnoreCase(posting.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This job is no longer accepting applications");
         }

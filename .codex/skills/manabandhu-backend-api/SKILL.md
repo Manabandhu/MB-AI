@@ -146,3 +146,5 @@ description: Maintain ManaBandhu's root Java 25 Spring Boot modular backend, inc
 - Expense financial writes and membership changes lock the expense group row before reading balances or membership; groups with expense or settlement records cannot be deleted. Membership removal also checks pending payments involving the member while holding that lock. Community GraphQL masks ownerId.
 
 - New room inquiries persist a null stay duration for flexible requests instead of assigning a month count. The existing column is nullable, so stored inquiries and Flyway history are unchanged.
+
+- Job application creation locks the job posting through the existing-application check and write so concurrent applications by the same person yield one record and one employer notification.
