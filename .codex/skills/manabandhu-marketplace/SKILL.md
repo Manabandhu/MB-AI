@@ -116,3 +116,5 @@ Owns marketplace discovery, categories, search, item listings, selling, saves, s
 - Backend (2026-10-30): `ListingContactService` opens the buyer–seller chat through `chat.ContactOwnerService`; list caps use `Paging`.
 - Module boundaries (2026-10-30): other modules import this one only through its `index.ts`; `pnpm verify:boundaries` (in `pnpm verify` and the Quality workflow) fails on deep imports and on imports from a higher layer (shared < notifications < onboarding < auth < feature modules < foundation). Public API adds `listMarketplaceListings`, `MarketplaceListing`, `formatListingPrice` (foundation search and saved).
 - `utils/format.ts` renamed `utils/listingFormat.ts` (2026-11-02) to match the `<module>Format.ts` naming in other modules.
+
+- Replaying a photo attachment for the same validated URL returns the existing image ID and sort order, including when the listing already has 10 photos.

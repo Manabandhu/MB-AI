@@ -1,6 +1,7 @@
 package com.manabandhu.backend.marketplace;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -48,8 +49,11 @@ public class ListingImageService {
     /** The listing owner (or an admin) adds an image the owner uploaded through ManaBandhu storage; at most 10. */
     @Transactional
     public ListingImage add(Actor actor, UUID listingId, String url, int sortOrder) {
-        var listing = requireManaged(actor, listingId, "Not authorized to add images to this listing");
+        var listing = requireManaged(actor, listingRepository.findByIdForUpdate(listingId),
+                "Not authorized to add images to this listing");
         storageUrls.requireOwnedImage(url, Set.of("marketplace"), listing.getOwnerId(), actor.id());
+        var existing = repository.findFirstByListingIdAndUrlOrderByCreatedAtAscIdAsc(listingId, url);
+        if (existing.isPresent()) return existing.get();
         if (repository.countByListingId(listingId) >= MarketplaceRules.MAX_IMAGES) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A listing can have at most " + MarketplaceRules.MAX_IMAGES + " photos");
@@ -61,7 +65,7 @@ public class ListingImageService {
     public void delete(Actor actor, UUID imageId) {
         var image = repository.findById(imageId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Image not found"));
-        requireManaged(actor, image.getListingId(), "Not authorized to delete this image");
+        requireManaged(actor, listingRepository.findById(image.getListingId()), "Not authorized to delete this image");
         repository.deleteById(imageId);
         mediaService.deleteStoredQuietly(image.getUrl());
     }
@@ -74,8 +78,8 @@ public class ListingImageService {
         images.forEach(image -> mediaService.deleteStoredQuietly(image.getUrl()));
     }
 
-    private Listing requireManaged(Actor actor, UUID listingId, String message) {
-        var listing = listingRepository.findById(listingId)
+    private static Listing requireManaged(Actor actor, Optional<Listing> candidate, String message) {
+        var listing = candidate
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found"));
         actor.requireOwner(listing.getOwnerId(), message);
         return listing;

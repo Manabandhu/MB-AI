@@ -148,3 +148,5 @@ description: Maintain ManaBandhu's root Java 25 Spring Boot modular backend, inc
 - New room inquiries persist a null stay duration for flexible requests instead of assigning a month count. The existing column is nullable, so stored inquiries and Flyway history are unchanged.
 
 - Job application creation locks the job posting through the existing-application check and write so concurrent applications by the same person yield one record and one employer notification.
+
+- Marketplace photo attachment locks the listing through the authorized URL lookup, capacity check, and insert. Replays return the earliest attachment without consuming a slot.

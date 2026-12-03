@@ -56,3 +56,5 @@ description: Maintain ManaBandhu's canonical OpenAPI, GraphQL, and AsyncAPI cont
 - Expense creation accepts only EQUAL splits; deleting a group with financial records returns 409. GraphQL Community.ownerId always resolves to null.
 
 - Room report moderation returns 409 when reopening a report would create a second open case for the same reporter and listing.
+
+- Marketplace photo attachment returns 201 with the existing image ID and sort order when a validated URL is retried. The 10-photo limit still applies to new URLs.
