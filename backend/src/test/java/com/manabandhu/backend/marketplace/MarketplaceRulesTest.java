@@ -101,6 +101,7 @@ class MarketplaceRulesTest {
     @Test
     void photosAreCappedAtTen() {
         var l = listing("active");
+        when(listings.findByIdForUpdate(l.getId())).thenReturn(Optional.of(l));
         when(images.countByListingId(l.getId())).thenReturn((long) MarketplaceRules.MAX_IMAGES);
         assertThatThrownBy(() -> imageService.add(owner, l.getId(), "https://x/a.jpg", 0))
                 .satisfies(e -> assertThat(code(e)).isEqualTo(HttpStatus.CONFLICT));

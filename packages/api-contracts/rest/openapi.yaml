@@ -2729,7 +2729,8 @@ paths:
       summary: Add listing photo
       description: >-
         Owner or admin. The URL must point at an image uploaded through ManaBandhu storage into the marketplace bucket
-        under the owner's or acting admin's folder (400 otherwise). A listing holds at most 10 photos.
+        under the owner's or acting admin's folder (400 otherwise). A listing holds at most 10 photos. Repeating an
+        attachment for the same URL returns the existing photo and keeps its sort order, even at the limit.
       requestBody:
         required: true
         content:
@@ -2737,9 +2738,9 @@ paths:
             schema: { $ref: '#/components/schemas/AddListingImageInput' }
       responses:
         '201':
-          description: Photo added
+          description: Photo added or existing attachment returned
           headers:
-            Location: { description: URL of the new photo, schema: { type: string } }
+            Location: { description: URL of the attached photo, schema: { type: string } }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ListingImage' }
